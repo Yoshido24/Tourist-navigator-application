@@ -14,6 +14,7 @@ test('guide overview counts only that guide’s active and completed tours', () 
     createElement() { return {}; }
   };
   const context = vm.createContext({ document, window: {} });
+  vm.runInContext(readFileSync(new URL('../../shared/js/state.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('./portal.js', import.meta.url), 'utf8'), context);
   vm.runInContext("signedInGuideUserId = 'user'", context);
   context.renderGuidePage({

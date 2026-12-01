@@ -1,28 +1,4 @@
 
-// Guide display helpers
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function getAttractionCoords(attraction) {
-  if (Array.isArray(attraction.coords) && attraction.coords.length === 2) {
-    return attraction.coords;
-  }
-
-  if (attraction.position && typeof attraction.position.x === 'number' && typeof attraction.position.y === 'number') {
-    const lat = 14.73 + (attraction.position.y / 100) * 0.03;
-    const lng = 121.15 + (attraction.position.x / 100) * 0.05;
-    return [lat, lng];
-  }
-
-  return [14.73, 121.15];
-}
-
 // Guide overview, assigned bookings, schedule, and visitor list
 let signedInGuideUserId = '';
 
@@ -160,5 +136,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.replace('guide-login.html');
     return;
   }
+  window.setDashboardNavigation?.(true);
   await renderApp(appState);
 });

@@ -114,10 +114,12 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
   }
 
   async function registerResortManager(body) {
-    const credentialError = validateCredentials(body);
     const resort = body.resort;
     if (body.termsAccepted !== true) return fail(400, 'Please accept the Terms of Use and Privacy Notice.');
-    if (credentialError) return fail(400, credentialError);
+    if (typeof body.email !== 'string' || body.email.length > 254 || !EMAIL_PATTERN.test(body.email.trim()) ||
+        typeof body.verificationCode !== 'string' || !/^\d{6}$/.test(body.verificationCode)) {
+      return fail(400, 'Enter your email and the six-digit verification code.');
+    }
     if (!isText(body.name, 120) || !isOptionalText(body.contact, 30)) return fail(400, 'Please check your name and contact number.');
     if (!resort || typeof resort !== 'object' || Array.isArray(resort) ||
         !isText(resort.name, 120) || !isText(resort.barangayId, 100) ||
@@ -134,31 +136,49 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     }
     if (!(await barangaysExist([resort.barangayId]))) return fail(400, 'Please choose a valid barangay.');
 
-    // The municipal admin grants manager access only after reviewing this application.
-    const signupResponse = await fetchImpl(`${base}/auth/v1/signup`, {
-      method: 'POST',
-      headers: serviceHeaders,
-      body: JSON.stringify({
-        email: body.email.trim(),
-        password: body.password,
-        data: { account_type: 'resort_manager', name: body.name.trim() }
-      })
-    });
-    if (!signupResponse.ok) return fail(400, 'We could not create that account. The email may already be registered.');
-    const signup = await signupResponse.json();
-    const user = signup?.user ?? signup;
-    if (Array.isArray(user?.identities) && user.identities.length === 0) {
-      return fail(400, 'We could not create that account. The email may already be registered.');
+    if (!env.SUPABASE_ANON_KEY) {
+      console.error('Local accounts function is missing the Supabase anon key.');
+      return fail(500, 'Account service is not configured.');
     }
-    const userId = user?.id;
-    if (!userId) return fail(502, 'Account registration is temporarily unavailable.');
+    const email = body.email.trim().toLowerCase();
+    const verificationResponse = await fetchImpl(`${base}/auth/v1/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, token: body.verificationCode, type: 'email' })
+    });
+    if (!verificationResponse.ok) {
+      if (verificationResponse.status === 429 || verificationResponse.status >= 500) {
+        return fail(503, 'Email verification is temporarily unavailable. Please try again later.');
+      }
+      return fail(400, 'The verification code is incorrect or expired. Request a new code.');
+    }
+    const { user } = await verificationResponse.json();
+    if (!user?.id || !user.email_confirmed_at || typeof user.email !== 'string' ||
+        user.email.trim().toLowerCase() !== email) {
+      return fail(400, 'The verified email does not match your application.');
+    }
+
+    const [managerResponse, existingResponse] = await Promise.all([
+      rest('resort_managers', { query: { select: 'auth_user_id', auth_user_id: `eq.${user.id}` } }),
+      rest('resort_manager_applications', { query: { select: 'status', auth_user_id: `eq.${user.id}` } })
+    ]);
+    if (!managerResponse.ok || !existingResponse.ok) {
+      throw new Error('Owner account lookup failed.');
+    }
+    if ((await managerResponse.json()).length || (await existingResponse.json()).length) {
+      return fail(409, 'An owner account or application already exists. Contact the Municipal Admin.');
+    }
 
     const applicationResponse = await rest('resort_manager_applications', {
       method: 'POST',
       prefer: 'return=minimal',
       body: {
-        auth_user_id: userId,
-        email: body.email.trim().toLowerCase(),
+        auth_user_id: user.id,
+        email,
         name: body.name.trim(),
         contact: (body.contact || '').trim(),
         terms_accepted_at: now().toISOString(),
@@ -175,8 +195,10 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
       }
     });
     if (!applicationResponse.ok) {
-      await deleteUser(userId);
-      return fail(502, 'We could not save your registration. Please try again.');
+      if (applicationResponse.status === 409) {
+        return fail(409, 'An application already exists for this account. Contact the Municipal Admin.');
+      }
+      return fail(502, 'We could not save your registration. Request a new code and try again.');
     }
     return { status: 200, body: { ok: true } };
   }

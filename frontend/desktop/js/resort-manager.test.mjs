@@ -370,51 +370,24 @@ test('owner closes dates through the RPC and submits the profile with the chosen
   assert.equal(inserts[0].latitude, 14.7);
 });
 
-test('owner registration submits without service fields', async () => {
+function ownerRegistrationHarness(result = { data: { ok: true }, error: null }) {
   const values = {
-    'owner-signup-email': 'owner@example.com', 'owner-signup-password': 'password123',
+    'owner-signup-email': 'owner@example.com', 'owner-signup-code': '', 'owner-signup-password': 'password123',
     'owner-name': 'Owner', 'owner-contact': '123', 'signup-resort-name': 'Sunset',
     'signup-barangay': 'b1', 'signup-resort-address': 'Street', 'signup-resort-description': 'Pool'
   };
-  const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
-  for (const id of ['resort-signup', 'owner-signup-error', 'owner-signup-message', 'owner-terms']) {
-    elements[id] = { hidden: true, checked: true, classList: { toggle() {} }, addEventListener(event, handler) { this[event] = handler; }, reset() {} };
-  }
-  let start;
-  let body;
-  const context = vm.createContext({
-    document: {
-      getElementById: (id) => elements[id] || null,
-      querySelectorAll: () => [],
-      addEventListener: (event, handler) => { if (event === 'DOMContentLoaded') start = handler; }
-    },
-    supabaseClient: {
-      from: () => ({ select: () => ({ order: async () => ({ data: [{ id: 'b1', name: 'Barangay' }], error: null }) }) }),
-      functions: { invoke: async (name, request) => { body = request.body; return { data: { ok: true }, error: null }; } }
-    },
-    escapeHtml: String
+  const element = (value = '') => ({
+    value, hidden: true, disabled: false, checked: true, classList: { toggle() {} },
+    addEventListener(event, handler) { this[event] = handler; }, reset() {}, focus() {}
   });
-  vm.runInContext(readFileSync(new URL('./resort-manager.js', import.meta.url), 'utf8'), context);
-  start();
-  await elements['resort-signup'].submit({ preventDefault() {} });
-  assert.equal(body.action, 'register-resort-manager');
-  assert.equal(body.resort.name, 'Sunset');
-  assert.equal('services' in body.resort, false);
-  assert.equal(elements['owner-signup-error'].hidden, true);
-  assert.equal(elements['owner-signup-message'].hidden, false);
-});
-
-test('owner registration displays the server reason when the function rejects an application', async () => {
-  const values = {
-    'owner-signup-email': 'owner@example.com', 'owner-signup-password': 'password123',
-    'owner-name': 'Owner', 'owner-contact': '123', 'signup-resort-name': 'Sunset',
-    'signup-barangay': 'b1', 'signup-resort-address': '', 'signup-resort-description': ''
-  };
-  const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
-  for (const id of ['resort-signup', 'owner-signup-error', 'owner-signup-message', 'owner-terms']) {
-    elements[id] = { hidden: true, checked: true, classList: { toggle() {} }, addEventListener(event, handler) { this[event] = handler; } };
+  const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, element(value)]));
+  for (const id of ['resort-signup', 'owner-signup-error', 'owner-signup-message', 'owner-terms',
+    'owner-signup-otp-group', 'owner-signup-submit', 'owner-signup-change-email']) {
+    elements[id] = element();
   }
   let start;
+  const sent = [];
+  const bodies = [];
   const getFunctionErrorMessage = vm.runInNewContext(
     `${readFileSync(new URL('../../shared/js/state.js', import.meta.url), 'utf8')}\ngetFunctionErrorMessage`,
     { console }
@@ -427,21 +400,58 @@ test('owner registration displays the server reason when the function rejects an
     },
     supabaseClient: {
       from: () => ({ select: () => ({ order: async () => ({ data: [{ id: 'b1', name: 'Barangay' }], error: null }) }) }),
-      functions: { invoke: async () => ({
-        data: null,
-        error: {
-          message: 'Edge Function returned a non-2xx status code',
-          context: new Response(JSON.stringify({ ok: false, error: 'Please choose a valid barangay.' }), {
-            status: 400, headers: { 'Content-Type': 'application/json' }
-          })
-        }
-      }) }
+      auth: { signInWithOtp: async (request) => { sent.push(request); return { error: null }; } },
+      functions: { invoke: async (name, request) => { bodies.push(request.body); return result; } }
     },
-    escapeHtml: String, getFunctionErrorMessage
+    escapeHtml: String, getFunctionErrorMessage, console
   });
   vm.runInContext(readFileSync(new URL('./resort-manager.js', import.meta.url), 'utf8'), context);
   start();
+  return { elements, sent, bodies };
+}
+
+test('owner registration requests a code before submitting without a password', async () => {
+  const { elements, sent, bodies } = ownerRegistrationHarness();
+  await elements['resort-signup'].submit({ preventDefault() {} });
+  assert.equal(bodies.length, 0);
+  assert.equal(sent[0].email, 'owner@example.com');
+  assert.equal(sent[0].options.shouldCreateUser, true);
+  assert.equal(elements['owner-signup-otp-group'].hidden, false);
+  elements['owner-signup-code'].value = '123456';
+  await elements['resort-signup'].submit({ preventDefault() {} });
+  const [body] = bodies;
+  assert.equal(body.action, 'register-resort-manager');
+  assert.equal(body.resort.name, 'Sunset');
+  assert.equal(body.verificationCode, '123456');
+  assert.equal('password' in body, false);
+  assert.equal('services' in body.resort, false);
+  assert.equal(elements['owner-signup-error'].hidden, true);
+  assert.equal(elements['owner-signup-message'].hidden, false);
+});
+
+test('owner registration displays the server reason when the function rejects an application', async () => {
+  const { elements } = ownerRegistrationHarness({
+    data: null, error: {
+      message: 'Edge Function returned a non-2xx status code',
+      context: new Response(JSON.stringify({ ok: false, error: 'Please choose a valid barangay.' }), {
+        status: 400, headers: { 'Content-Type': 'application/json' }
+      })
+    }
+  });
+  await elements['resort-signup'].submit({ preventDefault() {} });
+  elements['owner-signup-code'].value = '123456';
   await elements['resort-signup'].submit({ preventDefault() {} });
   assert.equal(elements['owner-signup-error'].textContent, 'Please choose a valid barangay.');
   assert.equal(elements['owner-signup-error'].hidden, false);
+  assert.equal(elements['owner-signup-otp-group'].hidden, true);
+  assert.equal(elements['owner-signup-email'].disabled, false);
+});
+
+test('owner registration does not submit an incomplete verification code', async () => {
+  const { elements, bodies } = ownerRegistrationHarness();
+  await elements['resort-signup'].submit({ preventDefault() {} });
+  elements['owner-signup-code'].value = '123';
+  await elements['resort-signup'].submit({ preventDefault() {} });
+  assert.equal(bodies.length, 0);
+  assert.match(elements['owner-signup-error'].textContent, /six-digit/i);
 });

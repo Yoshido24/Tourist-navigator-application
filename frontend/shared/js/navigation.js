@@ -1,5 +1,5 @@
 (function () {
-  if (!['admin-desktop-only', 'barangay-admin-portal', 'resort-manager-portal']
+  if (!['admin-desktop-only', 'barangay-admin-portal', 'resort-manager-portal', 'guide-mobile-portal']
     .some((name) => document.body.classList.contains(name))) return;
   const nav = document.querySelector('.topbar > .nav-links');
   if (!nav) return;
@@ -30,7 +30,8 @@
       });
     });
   }
-  if (!document.body.classList.contains('resort-manager-portal')) return;
+  if (!document.body.classList.contains('resort-manager-portal') &&
+      !document.body.classList.contains('guide-mobile-portal')) return;
 
   const mobile = window.matchMedia('(max-width: 1023px)');
   const toggle = document.createElement('button');
@@ -55,7 +56,7 @@
   };
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   nav.addEventListener('click', (event) => {
-    if (mobile.matches && event.target.closest('a, [role="tab"]')) setOpen(false);
+    if (mobile.matches && event.target.closest('a, [role="tab"], [data-resort-tab]')) setOpen(false);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {

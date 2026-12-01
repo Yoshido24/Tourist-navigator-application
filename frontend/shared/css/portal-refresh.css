@@ -299,6 +299,10 @@
   box-shadow: none;
 }
 
+.navigation-enhanced .owner-nav-tabs {
+  flex-direction: column;
+}
+
 @media (max-width: 1023px) {
   .navigation-enhanced {
     padding-right: 0;

@@ -38,7 +38,7 @@ test('resort mobile navigation opens, closes after selection and restores focus 
   handlers['button-click']();
   assert.equal(nav.inert, false);
   assert.equal(button.attributes['aria-expanded'], 'true');
-  handlers['nav-click']({ target: { closest: () => ({}) } });
+  handlers['nav-click']({ target: { closest: (selector) => selector.includes('[data-resort-tab]') ? {} : null } });
   assert.equal(nav.inert, true);
   handlers['button-click']();
   handlers['document-keydown']({ key: 'Escape' });
@@ -49,6 +49,48 @@ test('resort mobile navigation opens, closes after selection and restores focus 
   assert.equal(nav.inert, false);
   window.setDashboardNavigation(false);
   assert.equal(classes.has('navigation-enhanced'), false);
+});
+
+test('guide and resort dashboard pages load the mobile navigation controller before their portal scripts', () => {
+  for (const [page, portalScript] of [
+    ['../../../apps/mobile/guide.html', '../../frontend/mobile/js/portal.js'],
+    ['../../../apps/desktop/resort-manager.html', '../../frontend/desktop/js/resort-manager.js']
+  ]) {
+    const html = readFileSync(new URL(page, import.meta.url), 'utf8');
+    const navigation = html.indexOf('../../frontend/shared/js/navigation.js');
+    assert.ok(navigation >= 0 && navigation < html.indexOf(portalScript), `${page} should load navigation first`);
+  }
+});
+
+test('guide dashboard enables the same accessible mobile menu', () => {
+  const handlers = {};
+  const classes = new Set(['guide-mobile-portal']);
+  const nav = {
+    id: 'guide-navigation',
+    classList: { toggle() {} },
+    addEventListener(name, callback) { handlers[`nav-${name}`] = callback; }
+  };
+  const button = {
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    getAttribute(name) { return this.attributes[name]; },
+    addEventListener(name, callback) { handlers[`button-${name}`] = callback; }
+  };
+  nav.parentElement = { insertBefore() {} };
+  const document = {
+    body: { classList: { contains: (name) => classes.has(name), toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name) } },
+    querySelector: () => nav,
+    createElement: () => button,
+    addEventListener() {}
+  };
+  const window = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
+  vm.runInNewContext(readFileSync(new URL('./navigation.js', import.meta.url), 'utf8'), { document, window });
+  window.setDashboardNavigation(true);
+  assert.equal(nav.inert, true);
+  handlers['button-click']();
+  assert.equal(nav.inert, false);
+  handlers['nav-click']({ target: { closest: () => ({}) } });
+  assert.equal(nav.inert, true);
 });
 
 test('admin navigation remains available without a drawer on mobile', () => {

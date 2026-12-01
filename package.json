@@ -1,16 +1,37 @@
 {
+  "name": "montalban-admin",
+  "version": "1.0.0",
   "private": true,
+  "main": "scripts/desktop-main.mjs",
   "scripts": {
-    "build:web": "node scripts/build-portal.mjs web",
-    "build:admin": "node scripts/build-portal.mjs admin",
-    "build:guide": "node scripts/build-portal.mjs guide",
-    "mobile:sync": "npm run build:guide && cap sync",
-    "mobile:android": "npm run mobile:sync && cap open android",
+    "build:web": "node scripts/build-netlify.mjs",
+    "build:android": "node scripts/build-android.mjs",
+    "build:desktop": "node scripts/build-desktop.mjs && electron-builder --win nsis --x64",
+    "android:sync": "npm run build:android && cap sync android",
+    "mobile:sync": "npm run build:android && cap sync",
+    "mobile:android": "npm run android:sync && cap open android",
     "mobile:ios": "npm run mobile:sync && cap open ios"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
     "@capacitor/cli": "^8.6.2",
-    "@capacitor/core": "^8.5.3"
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "^8.5.3"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.montalban.navigator.admin",
+    "productName": "Montalban Admin",
+    "directories": { "output": "dist/desktop" },
+    "files": [
+      "scripts/desktop-main.mjs",
+      "scripts/desktop-server.mjs",
+      "dist/desktop-app/**/*",
+      "package.json"
+    ],
+    "win": { "target": "nsis" }
   }
 }

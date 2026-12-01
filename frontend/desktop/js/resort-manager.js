@@ -419,36 +419,84 @@
         }
       });
     }
-    signUp?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const errorBox = document.getElementById('owner-signup-error');
-      const success = document.getElementById('owner-signup-message');
-      errorBox.hidden = true;
-      success.hidden = true;
-      if (!document.getElementById('owner-terms').checked) return setMessage('owner-signup-error', 'Please accept the Terms of Use and Privacy Notice.', true);
-      const { data, error } = await supabaseClient.functions.invoke('local-accounts', {
-        body: {
-          action: 'register-resort-manager',
-          email: document.getElementById('owner-signup-email').value.trim(),
-          password: document.getElementById('owner-signup-password').value,
-          name: document.getElementById('owner-name').value.trim(),
-          contact: document.getElementById('owner-contact').value.trim(),
-          termsAccepted: true,
-          resort: {
-            name: document.getElementById('signup-resort-name').value.trim(),
-            barangayId: document.getElementById('signup-barangay').value,
-            address: document.getElementById('signup-resort-address').value.trim(),
-            description: document.getElementById('signup-resort-description').value.trim()
+    if (signUp) {
+      const emailInput = document.getElementById('owner-signup-email');
+      const codeInput = document.getElementById('owner-signup-code');
+      const codeGroup = document.getElementById('owner-signup-otp-group');
+      const submit = document.getElementById('owner-signup-submit');
+      const changeEmail = document.getElementById('owner-signup-change-email');
+      let challengeEmail = '';
+      const resetChallenge = () => {
+        challengeEmail = '';
+        emailInput.disabled = false;
+        codeInput.value = '';
+        codeInput.required = false;
+        codeGroup.hidden = true;
+        changeEmail.hidden = true;
+        submit.textContent = 'Send verification code';
+      };
+      changeEmail.addEventListener('click', () => {
+        resetChallenge();
+        document.getElementById('owner-signup-error').hidden = true;
+        document.getElementById('owner-signup-message').hidden = true;
+        emailInput.focus();
+      });
+      signUp.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        document.getElementById('owner-signup-error').hidden = true;
+        document.getElementById('owner-signup-message').hidden = true;
+        if (!document.getElementById('owner-terms').checked) return setMessage('owner-signup-error', 'Please accept the Terms of Use and Privacy Notice.', true);
+        submit.disabled = true;
+        try {
+          if (!challengeEmail) {
+            const email = emailInput.value.trim().toLowerCase();
+            const { error } = await supabaseClient.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+            if (error) return setMessage('owner-signup-error', error.message || 'The verification code could not be sent.', true);
+            challengeEmail = email;
+            emailInput.disabled = true;
+            codeGroup.hidden = false;
+            codeInput.required = true;
+            changeEmail.hidden = false;
+            submit.textContent = 'Verify and submit';
+            setMessage('owner-signup-message', 'Enter the six-digit code sent to your email.');
+            codeInput.focus();
+            return;
           }
+          const verificationCode = codeInput.value.trim();
+          if (!/^\d{6}$/.test(verificationCode)) return setMessage('owner-signup-error', 'Enter the six-digit verification code.', true);
+          const { data, error } = await supabaseClient.functions.invoke('local-accounts', {
+            body: {
+              action: 'register-resort-manager',
+              email: challengeEmail,
+              verificationCode,
+              name: document.getElementById('owner-name').value.trim(),
+              contact: document.getElementById('owner-contact').value.trim(),
+              termsAccepted: true,
+              resort: {
+                name: document.getElementById('signup-resort-name').value.trim(),
+                barangayId: document.getElementById('signup-barangay').value,
+                address: document.getElementById('signup-resort-address').value.trim(),
+                description: document.getElementById('signup-resort-description').value.trim()
+              }
+            }
+          });
+          if (error || !data?.ok) {
+            const message = await getFunctionErrorMessage(data, error, 'Your application could not be submitted.');
+            resetChallenge();
+            return setMessage('owner-signup-error', message, true);
+          }
+          resetChallenge();
+          signUp.reset();
+          setMessage('owner-signup-message', 'Application submitted. The Municipal Admin must approve your account before you can manage listings.');
+        } catch (error) {
+          console.error('Owner application request failed.', error);
+          resetChallenge();
+          setMessage('owner-signup-error', 'Your application could not be submitted. Please request a new code and try again.', true);
+        } finally {
+          submit.disabled = false;
         }
       });
-      if (error || !data?.ok) {
-        const message = await getFunctionErrorMessage(data, error, 'Your application could not be submitted.');
-        return setMessage('owner-signup-error', message, true);
-      }
-      document.getElementById('resort-signup').reset();
-      setMessage('owner-signup-message', 'Application submitted. Sign in after registration; the Municipal Admin must approve your account before you can manage listings.');
-    });
+    }
     document.getElementById('owner-edit-listing')?.addEventListener('click', () => {
       if (!editableListing) return;
       const form = document.getElementById('owner-listing-form');

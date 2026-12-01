@@ -109,7 +109,8 @@ test('editing a barangay attraction opens its populated form', async () => {
 test('Barangay admin shows its logos, header links and sidebar with sign out', () => {
   const html = readFileSync(new URL('../../../apps/desktop/barangay-admin.html', import.meta.url), 'utf8');
   assert.match(html, /<a class="brand"[^>]*>[\s\S]*?tourism-logo\.png[\s\S]*?montalban-logo\.png[\s\S]*?Montalban Navigator[\s\S]*?<\/a>/);
-  assert.match(html, /<nav class="nav-links"[^>]*>[\s\S]*?Admin portal[\s\S]*?Home[\s\S]*?<\/nav>/);
+  assert.match(html, /<nav class="nav-links"[^>]*>[\s\S]*?href="admin-access\.html"[^>]*>Admin portal[\s\S]*?<\/nav>/);
+  assert.doesNotMatch(html, /href="\.\.\/web\//);
   for (const [section, label] of [
     ['overview', 'Overview'], ['add-attraction', 'Add attraction'], ['add-product', 'Add product'],
     ['attractions', 'Attractions'], ['bookings', 'Bookings'], ['resorts', 'Resorts']

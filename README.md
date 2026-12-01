@@ -50,6 +50,12 @@ and layout primitives. Portal component styles live in each portal's
 
 Open [index.html](index.html) to enter the project from the public web app. It is responsive at phone, tablet, and desktop widths. The root `index.html`, `user.html`, `guide.html`, and `admin.html` remain as redirects so existing bookmarks still work.
 
+The tourist, partner, and admin portals do not link to one another. Staff can
+still open their portal's direct browser URL. The Android package includes guide
+and resort-owner pages; the desktop package includes municipal and barangay
+admin pages. These navigation and packaging boundaries are not security controls:
+Supabase authentication and row-level policies enforce data access.
+
 Tourists can filter the attraction list by category, including resorts.
 Barangay admins, resort owners, and guides see role-specific
 overview counts; these are booking and tour counts, not live occupancy.
@@ -99,6 +105,26 @@ app. Configure and test a hosted redirect or Android deep link before release,
 including Supabase Auth's allowed redirect URLs. The app needs internet access
 for its backend and externally hosted libraries.
 
+## Prepare the iOS partner app
+
+The iOS project uses the same guide and resort-owner portal and requires iOS
+15 or later. On a Mac with Xcode, install Node.js and the project dependencies,
+then run `npm run mobile:ios` to sync the web assets and open the project.
+Select a signing team and test on an iPhone. An Apple Developer Program
+membership is needed for TestFlight or App Store distribution.
+
+The project is in `ios`. A signed iOS build cannot be produced on Windows.
+Guide email confirmation and password recovery also need a hosted redirect or
+iOS deep link before release; test both along with sign-in and signup.
+
+## Build the Windows admin app
+
+Run `npm install` and then `npm run build:desktop`. The Windows installer is
+created in `dist/desktop`. The app opens the municipal and barangay admin
+access page and requires internet access for Supabase and external assets.
+The installer is unsigned, so Windows may display a security warning.
+The app uses port 43172 on localhost; it reports an error if that port is in use.
+
 ## Supabase backend setup
 
 1. Create a project at [Supabase](https://supabase.com).
@@ -130,9 +156,10 @@ for its backend and externally hosted libraries.
    supabase functions deploy local-accounts
    ```
 
-   `local-accounts` supports public owner signup, so its function JWT setting
-   must remain disabled as configured; privileged staff actions verify the
-   caller's authenticated role inside the function. `secure-api` is public and
+   `local-accounts` supports owner signup using an email code, so its function
+   JWT setting must remain disabled as configured; the function verifies the
+   email code itself and privileged staff actions verify the caller's role.
+   `secure-api` is public and
    validates booking fields and terms. CAPTCHA is disabled by default, which
    leaves booking more exposed to automated spam. To enable it, set
    `RECAPTCHA_ENABLED=true` in the frontend config and Supabase secrets, set
@@ -146,8 +173,8 @@ for its backend and externally hosted libraries.
 ### Brevo codes for staff login
 
 Barangay Admin, Guide, and Resort Owner login uses a fresh six-digit Supabase
-email OTP. Passwords remain part of account creation and recovery, but the
-three staff login forms do not create a password-authenticated session.
+email OTP. Resort-owner applications also require an email code before they
+are submitted and no longer ask for a password.
 
 For local or self-hosted Supabase, create a Brevo account, add and verify the
 sending domain, create a sender email, and generate an SMTP key in

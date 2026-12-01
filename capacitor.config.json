@@ -1,6 +1,9 @@
 {
   "appId": "com.montalban.navigator.guide",
-  "appName": "Montalban Guide",
-  "webDir": "dist/guide",
+  "appName": "Montalban Partners",
+  "webDir": "dist/android",
+  "android": {
+    "path": "android-partners"
+  },
   "bundledWebRuntime": false
 }

@@ -137,10 +137,18 @@ supabase functions deploy local-accounts
 ```
 
 Keep `local-accounts` configured with `verify_jwt = false`: public resort-owner
-signup uses it without a session, while staff-only operations independently
-verify the caller's authenticated role. Do not remove those in-function
-authorization checks. The Edge Functions use Supabase's server-side
+signup verifies an email code inside the function, while staff-only operations
+independently verify the caller's authenticated role. Do not remove those
+in-function authorization checks. Deploy the updated function together with
+the updated signup page; older clients cannot submit owner applications to
+the new function. The Edge Functions use Supabase's server-side
 environment; service-role credentials must never be exposed to the browser.
+
+Applications created before email-code verification may have attacker-chosen
+passwords on already-confirmed accounts. Have an authorized administrator
+review and reverify affected owners, revoke suspicious sessions, and reset
+credentials through a trusted process. The new signup flow does not remediate
+existing accounts automatically.
 
 Set `RECAPTCHA_ENABLED` consistently in the public frontend config and Supabase
 secrets. If enabled, store `RECAPTCHA_SECRET_KEY` only in Supabase secrets.

@@ -8,7 +8,7 @@
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="index.html">Montalban Navigator</a>
+      <span class="brand">Montalban Navigator</span>
       <button class="btn btn-secondary" type="button" data-legal-back>Close</button>
     </header>
     <main class="page-shell">
@@ -59,7 +59,9 @@
           window.history.back();
         } else {
           window.close();
-          window.location.href = 'user.html';
+          window.location.href = new URLSearchParams(window.location.search).get('from') === 'partner'
+            ? '../mobile/partner-access.html'
+            : 'user.html';
         }
       }));
     </script>

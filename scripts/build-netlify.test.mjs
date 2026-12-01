@@ -34,19 +34,20 @@ test('builds a self-contained static site without publishing development files',
   }
 });
 
-test('published portal entry points lead to the appropriate existing sign-in pages', () => {
+test('published portals keep separate navigation while staff entry points remain available', () => {
   const outputDirectory = mkdtempSync(path.join(os.tmpdir(), 'navigator-portals-'));
   try {
     buildNetlifySite(outputDirectory);
     const landing = readFileSync(path.join(outputDirectory, 'apps', 'web', 'index.html'), 'utf8');
-    assert.match(landing, /href="\.\.\/desktop\/admin-access\.html"/);
-    assert.match(landing, /href="\.\.\/mobile\/partner-access\.html"/);
+    assert.doesNotMatch(landing, /href="\.\.\/(?:desktop|mobile)\//);
     const admin = readFileSync(path.join(outputDirectory, 'apps', 'desktop', 'admin-access.html'), 'utf8');
     assert.match(admin, /href="admin\.html"/);
     assert.match(admin, /href="barangay-admin\.html"/);
+    assert.doesNotMatch(admin, /href="\.\.\/(?:web|mobile)\//);
     const partner = readFileSync(path.join(outputDirectory, 'apps', 'mobile', 'partner-access.html'), 'utf8');
     assert.match(partner, /href="guide-auth\.html"/);
     assert.match(partner, /href="\.\.\/desktop\/resort-manager\.html"/);
+    assert.doesNotMatch(partner, /href="\.\.\/(?:web|desktop\/admin)/);
   } finally {
     rmSync(outputDirectory, { recursive: true, force: true });
   }

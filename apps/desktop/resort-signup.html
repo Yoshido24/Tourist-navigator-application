@@ -12,7 +12,7 @@
   </head>
   <body class="resort-manager-portal" data-auth-portal="resort">
     <header class="topbar">
-      <a class="brand" href="../web/index.html"><span>Montalban Navigator</span></a>
+      <a class="brand" href="../mobile/partner-access.html"><span>Montalban Navigator</span></a>
       <nav class="nav-links" aria-label="Resort owner navigation">
         <a href="../mobile/partner-access.html">Partner portal</a>
         <a href="resort-manager.html">Sign in</a>
@@ -38,8 +38,6 @@
           <input id="owner-contact" name="contact" autocomplete="tel" required maxlength="30" />
           <label for="owner-signup-email">Email</label>
           <input id="owner-signup-email" name="email" type="email" autocomplete="email" required maxlength="254" />
-          <label for="owner-signup-password">Password (at least 8 characters)</label>
-          <input id="owner-signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
           <label for="signup-resort-name">Resort name</label>
           <input id="signup-resort-name" name="resortName" required maxlength="120" />
           <label for="signup-barangay">Barangay</label>
@@ -50,9 +48,14 @@
           <textarea id="signup-resort-description" name="description" rows="3" maxlength="2000"></textarea>
           <label class="checkbox-row" for="owner-terms">
             <input id="owner-terms" name="termsAccepted" type="checkbox" required />
-            <span>I agree to the <a href="../web/legal.html#terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="../web/legal.html#privacy" target="_blank" rel="noopener">Privacy Notice</a>.</span>
+            <span>I agree to the <a href="../web/legal.html?from=partner#terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="../web/legal.html?from=partner#privacy" target="_blank" rel="noopener">Privacy Notice</a>.</span>
           </label>
-          <button class="btn btn-primary" type="submit">Submit owner application</button>
+          <div id="owner-signup-otp-group" hidden>
+            <label for="owner-signup-code">Six-digit email verification code</label>
+            <input id="owner-signup-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" />
+          </div>
+          <button id="owner-signup-submit" class="btn btn-primary" type="submit">Send verification code</button>
+          <button id="owner-signup-change-email" class="btn btn-secondary" type="button" hidden>Request a new code</button>
           <p id="owner-signup-message" class="success-message" role="status" hidden></p>
           <p id="owner-signup-error" class="success-message error-message" role="alert" hidden></p>
           <p class="partner-auth-switch">Already have an account? <a href="resort-manager.html">Sign in</a>.</p>

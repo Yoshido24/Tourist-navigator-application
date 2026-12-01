@@ -6,6 +6,7 @@ const handlerPath = new URL('./local-accounts.mjs', import.meta.url);
 const configPath = new URL('../../config.toml', import.meta.url);
 const env = {
   SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_ANON_KEY: 'anon-test-key',
   SUPABASE_SERVICE_ROLE_KEY: 'service-role-test-key'
 };
 
@@ -19,7 +20,7 @@ const provisionBody = {
 const registerBody = {
   action: 'register-resort-manager',
   email: 'owner@example.com',
-  password: 'a-strong-password',
+  verificationCode: '123456',
   name: 'Resort Owner',
   contact: '09171234567',
   termsAccepted: true,
@@ -47,7 +48,7 @@ function request(body, token = 'caller-token') {
 }
 
 // A tiny in-memory Supabase: records every call so tests can assert what was (not) written.
-function createBackend({ callerRole = 'municipal_super_admin', assigned = [], barangays = ['b1', 'b2'], failSubmission = false } = {}) {
+function createBackend({ callerRole = 'municipal_super_admin', assigned = [], barangays = ['b1', 'b2'], failSubmission = false, existingManager = false, existingApplication = null } = {}) {
   const calls = [];
   const fetchImpl = async (input, init = {}) => {
     const url = new URL(input);
@@ -74,6 +75,15 @@ function createBackend({ callerRole = 'municipal_super_admin', assigned = [], ba
     if (url.pathname === '/auth/v1/signup') {
       return jsonResponse({ id: 'new-manager-id', identities: [{ id: 'identity-id' }] });
     }
+    if (url.pathname === '/auth/v1/verify') {
+      return jsonResponse({ user: { id: 'verified-owner', email: body.email, email_confirmed_at: '2026-11-17T08:00:00Z' } });
+    }
+    if (url.pathname.endsWith('/rest/v1/resort_managers') && method === 'GET') {
+      return jsonResponse(existingManager ? [{ auth_user_id: 'verified-owner' }] : []);
+    }
+    if (url.pathname.endsWith('/rest/v1/resort_manager_applications') && method === 'GET') {
+      return jsonResponse(existingApplication ? [{ status: existingApplication }] : []);
+    }
     if (url.pathname.startsWith('/auth/v1/admin/users/') && method === 'DELETE') {
       return jsonResponse({});
     }
@@ -95,24 +105,110 @@ async function createHandler(fetchImpl) {
   return createLocalAccountsHandler({ env, fetchImpl, now: () => new Date('2026-11-17T08:00:00.000Z') });
 }
 
+test('resort registration rejects requests without an email verification code', async () => {
+  const backend = createBackend();
+  const { verificationCode, ...body } = registerBody;
+  const response = await (await createHandler(backend.fetchImpl))(request(body, null));
+  assert.equal(response.status, 400);
+  assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+  assert.equal(backend.find('POST', '/rest/v1/resort_manager_applications').length, 0);
+});
+
+test('resort registration uses the verified email identity and never creates a confirmed password account', async () => {
+  const backend = createBackend();
+  const fetchImpl = async (input, init = {}) => {
+    if (new URL(input).pathname === '/auth/v1/verify') {
+      const body = JSON.parse(init.body);
+      assert.equal(init.headers.apikey, env.SUPABASE_ANON_KEY);
+      assert.deepEqual(body, { email: 'owner@example.com', token: '123456', type: 'email' });
+      return jsonResponse({ user: { id: 'verified-owner', email: 'owner@example.com', email_confirmed_at: '2026-11-17T08:00:00Z' } });
+    }
+    return backend.fetchImpl(input, init);
+  };
+  const response = await (await createHandler(fetchImpl))(request({ ...registerBody, verificationCode: '123456', ownerId: 'other-user' }, null));
+  assert.equal(response.status, 200);
+  assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+  const [application] = backend.find('POST', '/rest/v1/resort_manager_applications');
+  assert.equal(application.body.auth_user_id, 'verified-owner');
+  assert.equal(application.body.email, 'owner@example.com');
+  for (const table of ['/rest/v1/resort_managers', '/rest/v1/resort_manager_applications']) {
+    const [lookup] = backend.find('GET', table);
+    assert.equal(new URLSearchParams(lookup.search).get('auth_user_id'), 'eq.verified-owner');
+  }
+});
+
+test('an invalid code or mismatched verified email cannot submit an application', async () => {
+  for (const verified of [
+    jsonResponse({ message: 'invalid OTP' }, 403),
+    jsonResponse({ user: { id: 'someone', email: 'other@example.com', email_confirmed_at: '2026-11-17T08:00:00Z' } })
+  ]) {
+    const backend = createBackend();
+    const fetchImpl = async (input, init = {}) => new URL(input).pathname === '/auth/v1/verify' ? verified : backend.fetchImpl(input, init);
+    const response = await (await createHandler(fetchImpl))(request({ ...registerBody, verificationCode: '123456' }, null));
+    assert.equal(response.status, 400);
+    assert.equal(backend.find('POST', '/rest/v1/resort_manager_applications').length, 0);
+  }
+});
+
 test('allows public registration while the handler checks staff authorization', () => {
   const config = readFileSync(configPath, 'utf8');
   assert.match(config, /\[functions\.local-accounts\]\s*verify_jwt\s*=\s*false/);
 });
 
-test('does not alter or delete an existing account returned by signup', async () => {
+test('a duplicate application does not modify or delete the existing account', async () => {
   const backend = createBackend();
   const fetchImpl = async (input, init = {}) => {
-    if (new URL(input).pathname === '/auth/v1/signup') {
-      return jsonResponse({ id: 'existing-id', identities: [] });
+    const url = new URL(input);
+    if (url.pathname.endsWith('/rest/v1/resort_manager_applications') && init.method === 'POST') {
+      return jsonResponse({ code: '23505' }, 409);
     }
     return backend.fetchImpl(input, init);
   };
   const response = await (await createHandler(fetchImpl))(request(registerBody, null));
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 409);
+  assert.match((await response.clone().json()).error, /already exists/i);
   assert.equal(backend.find('POST', '/rest/v1/resort_managers').length, 0);
+  assert.equal(backend.calls.filter((call) => call.method === 'DELETE').length, 0);
+});
+
+test('existing owner accounts and applications cannot be resubmitted or reset', async () => {
+  for (const options of [{ existingManager: true }, { existingApplication: 'Approved' }, { existingApplication: 'Rejected' }, { existingApplication: 'Pending' }]) {
+    const backend = createBackend(options);
+    const response = await (await createHandler(backend.fetchImpl))(request(registerBody, null));
+    assert.equal(response.status, 409);
+    assert.equal(backend.find('POST', '/rest/v1/resort_manager_applications').length, 0);
+    assert.equal(backend.calls.filter((call) => call.method === 'DELETE' || call.method === 'PATCH').length, 0);
+  }
+});
+
+test('reports temporary Auth verification failures without saving an application', async () => {
+  const backend = createBackend();
+  const fetchImpl = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/verify' && (init.method || 'GET') === 'POST') {
+      return jsonResponse({ code: 'unexpected_provider_error' }, 503);
+    }
+    return backend.fetchImpl(input, init);
+  };
+  const response = await (await createHandler(fetchImpl))(request(registerBody, null));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, 'Email verification is temporarily unavailable. Please try again later.');
   assert.equal(backend.find('POST', '/rest/v1/resort_manager_applications').length, 0);
-  assert.equal(backend.find('DELETE', '/auth/v1/admin/users/existing-id').length, 0);
+});
+
+test('does not expose authentication tokens returned by email verification', async () => {
+  const backend = createBackend();
+  const fetchImpl = async (input, init = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/auth/v1/verify') {
+      return jsonResponse({ access_token: 'private-access-token', refresh_token: 'private-refresh-token',
+        user: { id: 'verified-owner', email: 'owner@example.com', email_confirmed_at: '2026-11-17T08:00:00Z' } });
+    }
+    return backend.fetchImpl(input, init);
+  };
+  const response = await (await createHandler(fetchImpl))(request(registerBody, null));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
 });
 
 test('rejects staff provisioning from callers that are not Municipal Super Admins', async () => {
@@ -202,13 +298,10 @@ test('self-registration creates a pending owner application but grants no access
   const response = await (await createHandler(backend.fetchImpl))(request(hostile, null));
   assert.equal(response.status, 200);
 
-  const [signup] = backend.find('POST', '/auth/v1/signup');
-  assert.equal(signup.body.data.account_type, 'resort_manager');
-  assert.ok(!JSON.stringify(signup.body).includes('municipal_super_admin'));
-  assert.ok(!('app_metadata' in signup.body));
+  assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
 
   const [application] = backend.find('POST', '/rest/v1/resort_manager_applications');
-  assert.equal(application.body.auth_user_id, 'new-manager-id');
+  assert.equal(application.body.auth_user_id, 'verified-owner');
   assert.equal(application.body.email, 'owner@example.com');
   assert.equal(application.body.status, 'Pending');
   assert.equal(application.body.resort.barangayId, 'b1');
@@ -242,7 +335,7 @@ test('rejects invalid resort-manager registration without creating records', asy
   const bad = [
     { ...registerBody, termsAccepted: false },
     { ...registerBody, email: 'nope' },
-    { ...registerBody, password: '123' },
+    { ...registerBody, verificationCode: '123' },
     { ...registerBody, name: '' },
     { ...registerBody, resort: { ...registerBody.resort, name: '' } },
     { ...registerBody, resort: { ...registerBody.resort, barangayId: 'missing' } },
@@ -258,9 +351,26 @@ test('rejects invalid resort-manager registration without creating records', asy
   }
 });
 
-test('removes the new manager account when the application cannot be saved', async () => {
+test('keeps the verified account when the application cannot be saved', async () => {
   const backend = createBackend({ failSubmission: true });
   const response = await (await createHandler(backend.fetchImpl))(request(registerBody, null));
   assert.equal(response.status, 502);
-  assert.equal(backend.find('DELETE', '/auth/v1/admin/users/new-manager-id').length, 1);
+  assert.match((await response.json()).error, /new code/i);
+  assert.equal(backend.calls.filter((call) => call.method === 'DELETE').length, 0);
+});
+
+test('a consumed verification code cannot be replayed after a failed save', async () => {
+  const backend = createBackend({ failSubmission: true });
+  let used = false;
+  const fetchImpl = async (input, init = {}) => {
+    if (new URL(input).pathname === '/auth/v1/verify') {
+      if (used) return jsonResponse({ message: 'expired code' }, 403);
+      used = true;
+    }
+    return backend.fetchImpl(input, init);
+  };
+  const handler = await createHandler(fetchImpl);
+  assert.equal((await handler(request(registerBody, null))).status, 502);
+  assert.equal((await handler(request(registerBody, null))).status, 400);
+  assert.equal(backend.calls.filter((call) => call.method === 'DELETE').length, 0);
 });
