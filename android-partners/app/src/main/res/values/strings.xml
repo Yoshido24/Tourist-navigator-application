@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Montalban Partners</string>
-    <string name="title_activity_main">Montalban Partners</string>
-    <string name="package_name">com.montalban.navigator.guide</string>
-    <string name="custom_url_scheme">com.montalban.navigator.guide</string>
-</resources>
