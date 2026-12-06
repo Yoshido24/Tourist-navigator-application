@@ -32,6 +32,21 @@ const registerBody = {
     services: []
   }
 };
+const guideBody = {
+  action: 'register-guide-existing-user',
+  email: 'tourist@example.com',
+  verificationCode: '123456',
+  termsAccepted: true,
+  name: 'Tour Guide',
+  specialty: 'Nature trails',
+  contact: '09171234567',
+  address: 'Montalban',
+  idNumber: 'ID-123',
+  experience: 'Local guide',
+  availability: 'Weekends',
+  interviewDate: '2027-01-01',
+  interviewTime: '09:00'
+};
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -81,6 +96,7 @@ function createBackend({ callerRole = 'municipal_super_admin', assigned = [], ba
     if (url.pathname.endsWith('/rest/v1/resort_managers') && method === 'GET') {
       return jsonResponse(existingManager ? [{ auth_user_id: 'verified-owner' }] : []);
     }
+    if (url.pathname.endsWith('/rest/v1/guides') && method === 'GET') return jsonResponse([]);
     if (url.pathname.endsWith('/rest/v1/resort_manager_applications') && method === 'GET') {
       return jsonResponse(existingApplication ? [{ status: existingApplication }] : []);
     }
@@ -140,6 +156,70 @@ test('municipal admin creation validates credentials before writing', async () =
   }));
   assert.equal(response.status, 400);
   assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+});
+
+test('a verified tourist can submit a guide application without replacing their account', async () => {
+  const backend = createBackend();
+  const response = await (await createHandler(backend.fetchImpl))(request(guideBody, null));
+  assert.equal(response.status, 200);
+  const [application] = backend.find('POST', '/rest/v1/guides');
+  assert.equal(application.body.auth_user_id, 'verified-owner');
+  assert.equal(application.body.email, 'tourist@example.com');
+  assert.equal(application.body.status, 'Pending');
+  assert.equal(application.body.name, 'Tour Guide');
+  assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+  assert.equal(backend.calls.filter((call) => call.method === 'DELETE').length, 0);
+});
+
+test('guide applications for an existing account require its fresh email code', async () => {
+  const backend = createBackend();
+  let verified = false;
+  const fetchImpl = async (input, init = {}) => {
+    if (new URL(input).pathname === '/auth/v1/verify') {
+      verified = true;
+      return jsonResponse({ error: 'invalid' }, 400);
+    }
+    return backend.fetchImpl(input, init);
+  };
+  const response = await (await createHandler(fetchImpl))(request(guideBody, null));
+  assert.equal(response.status, 400);
+  assert.equal(verified, true);
+  assert.equal(backend.find('POST', '/rest/v1/guides').length, 0);
+});
+
+test('an existing guide application cannot be replaced by a repeat request', async () => {
+  const backend = createBackend();
+  const fetchImpl = async (input, init = {}) =>
+    new URL(input).pathname.endsWith('/rest/v1/guides') && (init.method || 'GET') === 'GET'
+      ? jsonResponse([{ id: 'existing-guide' }]) : backend.fetchImpl(input, init);
+  const response = await (await createHandler(fetchImpl))(request(guideBody, null));
+  assert.equal(response.status, 409);
+  assert.equal(backend.find('POST', '/rest/v1/guides').length, 0);
+});
+
+test('guide application rejects a mismatched verified email and staff accounts', async () => {
+  for (const user of [
+    { id: 'verified-owner', email: 'other@example.com', email_confirmed_at: '2026-11-17T08:00:00Z' },
+    { id: 'verified-owner', email: guideBody.email, email_confirmed_at: '2026-11-17T08:00:00Z', app_metadata: { role: 'barangay_admin' } }
+  ]) {
+    const backend = createBackend();
+    const fetchImpl = async (input, init = {}) =>
+      new URL(input).pathname === '/auth/v1/verify' ? jsonResponse({ user }) : backend.fetchImpl(input, init);
+    const response = await (await createHandler(fetchImpl))(request(guideBody, null));
+    assert.ok([400, 409].includes(response.status));
+    assert.equal(backend.find('POST', '/rest/v1/guides').length, 0);
+  }
+  const backend = createBackend({ existingManager: true });
+  const response = await (await createHandler(backend.fetchImpl))(request(guideBody, null));
+  assert.equal(response.status, 409);
+  assert.equal(backend.find('POST', '/rest/v1/guides').length, 0);
+});
+
+test('guide application rejects invalid calendar dates before creating a record', async () => {
+  const backend = createBackend();
+  const response = await (await createHandler(backend.fetchImpl))(request({ ...guideBody, interviewDate: '2027-02-30' }, null));
+  assert.equal(response.status, 400);
+  assert.equal(backend.find('POST', '/rest/v1/guides').length, 0);
 });
 
 test('resort registration rejects requests without an email verification code', async () => {

@@ -54,6 +54,48 @@
     if (!form || form.dataset.featureBound === 'true') return;
 
     form.dataset.featureBound = 'true';
+    const emailEnabled = typeof GUIDE_NOTIFICATION_ENABLED !== 'undefined' && GUIDE_NOTIFICATION_ENABLED === true;
+    const emailVerification = document.getElementById('booking-email-verification');
+    emailVerification.hidden = !emailEnabled;
+    emailVerification.disabled = !emailEnabled;
+    const emailField = document.getElementById('booking-email');
+    const codeField = document.getElementById('booking-code');
+    const sendCodeButton = document.getElementById('booking-send-code');
+    const codeStatus = document.getElementById('booking-code-status');
+    let challengedEmail = '';
+    const resetCode = () => {
+      challengedEmail = '';
+      codeField.value = '';
+      if (codeStatus) codeStatus.hidden = true;
+    };
+    emailField.addEventListener('input', resetCode);
+    sendCodeButton.addEventListener('click', async () => {
+      const email = emailField.value.trim().toLowerCase();
+      const errorBox = document.getElementById('booking-error');
+      resetCode();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        errorBox.textContent = 'Enter a valid email address first.';
+        errorBox.hidden = false;
+        return;
+      }
+      sendCodeButton.disabled = true;
+      try {
+        const { error } = await supabaseClient.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        if (error) throw error;
+        if (emailField.value.trim().toLowerCase() !== email) return;
+        challengedEmail = email;
+        errorBox.hidden = true;
+        if (codeStatus) {
+          codeStatus.textContent = 'Check your email for the six-digit code.';
+          codeStatus.hidden = false;
+        }
+      } catch (error) {
+        errorBox.textContent = error.message || 'Could not send the email code. Please try again.';
+        errorBox.hidden = false;
+      } finally {
+        sendCodeButton.disabled = false;
+      }
+    });
     renderCaptcha('booking-captcha');
 
     form.addEventListener('submit', async (event) => {
@@ -82,6 +124,11 @@
         fail('Bookings are paused until this attraction has an assigned barangay.');
         return;
       }
+      const email = emailField.value.trim().toLowerCase();
+      if (emailEnabled && (!challengedEmail || challengedEmail !== email || !/^\d{6}$/.test(codeField.value.trim()))) {
+        fail('Request an email code and enter all six digits.');
+        return;
+      }
       const captchaToken = await getCaptchaToken('booking-captcha');
       if (captchaEnabled && !captchaToken) {
         fail('Please complete the human verification.');
@@ -89,16 +136,25 @@
       }
 
       submitButton.disabled = true;
-      const { data, error } = await supabaseClient.functions.invoke('secure-api', {
-        body: {
-          action: 'create-booking',
-          booking,
-          ...(captchaEnabled ? { captchaToken } : {}),
-          termsAccepted: true
-        }
-      });
-      submitButton.disabled = false;
-      resetCaptcha('booking-captcha');
+      let data;
+      let error;
+      try {
+        ({ data, error } = await supabaseClient.functions.invoke('secure-api', {
+          body: {
+            action: 'create-booking',
+            booking,
+            ...(emailEnabled ? { email, verificationCode: codeField.value.trim() } : {}),
+            ...(captchaEnabled ? { captchaToken } : {}),
+            termsAccepted: true
+          }
+        }));
+      } catch (requestError) {
+        error = requestError;
+      } finally {
+        submitButton.disabled = false;
+        resetCaptcha('booking-captcha');
+        resetCode();
+      }
 
       if (error || !data?.ok) {
         const details = await error?.context?.json?.().catch(() => null);
@@ -106,7 +162,12 @@
         return;
       }
 
-      if (success) success.hidden = false;
+      if (success) {
+        success.textContent = emailEnabled
+          ? "Booking request sent. Your guide's contact details will be emailed after assignment."
+          : 'Booking request sent. The barangay admin will review your request.';
+        success.hidden = false;
+      }
       form.reset();
       if (selectedAttraction) {
         window.UserAttractionsFeature?.select?.(selectedAttraction);

@@ -12,6 +12,10 @@ verify_jwt = false
 [functions.local-accounts]
 verify_jwt = false
 
+# The scheduled worker authenticates its own private secret.
+[functions.guide-notifications]
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.
@@ -258,6 +262,10 @@ sender_name = "Montalban Navigator"
 [auth.email.template.magic_link]
 subject = "Your Montalban Navigator verification code"
 content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.confirmation]
+subject = "Confirm your Montalban Navigator email"
+content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

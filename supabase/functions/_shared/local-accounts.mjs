@@ -54,6 +54,35 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     return (await response.json()).length === new Set(ids).size;
   }
 
+  async function verifyEmailCode(body) {
+    if (!env.SUPABASE_ANON_KEY) {
+      console.error('Local accounts function is missing the Supabase anon key.');
+      return fail(500, 'Account service is not configured.');
+    }
+    const email = body.email.trim().toLowerCase();
+    const response = await fetchImpl(`${base}/auth/v1/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, token: body.verificationCode, type: 'email' })
+    });
+    if (!response.ok) {
+      if (response.status === 429 || response.status >= 500) {
+        return fail(503, 'Email verification is temporarily unavailable. Please try again later.');
+      }
+      return fail(400, 'The verification code is incorrect or expired. Request a new code.');
+    }
+    const { user } = await response.json();
+    if (!user?.id || !user.email_confirmed_at || typeof user.email !== 'string' ||
+        user.email.trim().toLowerCase() !== email) {
+      return fail(400, 'The verified email does not match your application.');
+    }
+    return { user, email };
+  }
+
   async function createAdmin(body, authorization, barangayAdmin) {
     const token = /^Bearer\s+(.+)$/i.exec(authorization || '')?.[1];
     if (!token) return fail(401, 'Please sign in as a Municipal Super Admin.');
@@ -139,31 +168,9 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     }
     if (!(await barangaysExist([resort.barangayId]))) return fail(400, 'Please choose a valid barangay.');
 
-    if (!env.SUPABASE_ANON_KEY) {
-      console.error('Local accounts function is missing the Supabase anon key.');
-      return fail(500, 'Account service is not configured.');
-    }
-    const email = body.email.trim().toLowerCase();
-    const verificationResponse = await fetchImpl(`${base}/auth/v1/verify`, {
-      method: 'POST',
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email, token: body.verificationCode, type: 'email' })
-    });
-    if (!verificationResponse.ok) {
-      if (verificationResponse.status === 429 || verificationResponse.status >= 500) {
-        return fail(503, 'Email verification is temporarily unavailable. Please try again later.');
-      }
-      return fail(400, 'The verification code is incorrect or expired. Request a new code.');
-    }
-    const { user } = await verificationResponse.json();
-    if (!user?.id || !user.email_confirmed_at || typeof user.email !== 'string' ||
-        user.email.trim().toLowerCase() !== email) {
-      return fail(400, 'The verified email does not match your application.');
-    }
+    const verified = await verifyEmailCode(body);
+    if (verified.error) return verified;
+    const { user, email } = verified;
 
     const [managerResponse, existingResponse] = await Promise.all([
       rest('resort_managers', { query: { select: 'auth_user_id', auth_user_id: `eq.${user.id}` } }),
@@ -206,6 +213,60 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     return { status: 200, body: { ok: true } };
   }
 
+  async function registerGuideExistingUser(body) {
+    if (body.termsAccepted !== true || typeof body.email !== 'string' || body.email.length > 254 ||
+        !EMAIL_PATTERN.test(body.email.trim()) || typeof body.verificationCode !== 'string' ||
+        !/^\d{6}$/.test(body.verificationCode)) {
+      return fail(400, 'Accept the terms and enter your email verification code.');
+    }
+    const fields = [
+      ['name', 120], ['specialty', 120], ['contact', 30], ['address', 240],
+      ['idNumber', 60], ['experience', 1000], ['availability', 120]
+    ];
+    const interviewDate = typeof body.interviewDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.interviewDate)
+      ? Date.parse(`${body.interviewDate}T00:00:00Z`) : NaN;
+    if (!fields.every(([key, max]) => isText(body[key], max)) ||
+        !Number.isFinite(interviewDate) || body.interviewDate.startsWith('0000-') ||
+        new Date(interviewDate).toISOString().slice(0, 10) !== body.interviewDate ||
+        typeof body.interviewTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.interviewTime)) {
+      return fail(400, 'Please check the guide application details.');
+    }
+    const verified = await verifyEmailCode(body);
+    if (verified.error) return verified;
+    const { user, email } = verified;
+    if (['admin', 'municipal_super_admin', 'barangay_admin'].includes(user.app_metadata?.role)) {
+      return fail(409, 'Use a separate email for a guide application.');
+    }
+    const [guideResponse, managerResponse, ownerApplicationResponse] = await Promise.all([
+      rest('guides', { query: { select: 'id', auth_user_id: `eq.${user.id}` } }),
+      rest('resort_managers', { query: { select: 'auth_user_id', auth_user_id: `eq.${user.id}` } }),
+      rest('resort_manager_applications', { query: { select: 'status', auth_user_id: `eq.${user.id}` } })
+    ]);
+    if (!guideResponse.ok || !managerResponse.ok || !ownerApplicationResponse.ok) {
+      throw new Error('Guide account lookup failed.');
+    }
+    if ((await guideResponse.json()).length || (await managerResponse.json()).length ||
+        (await ownerApplicationResponse.json()).length) {
+      return fail(409, 'An application or staff account already exists for this email.');
+    }
+    const application = Object.fromEntries(fields.map(([key]) => [key, body[key].trim()]));
+    const response = await rest('guides', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: {
+        id: `guide-application-${user.id}`, auth_user_id: user.id, email,
+        ...application, interviewDate: body.interviewDate, interviewTime: body.interviewTime,
+        interviewLocation: 'Montalban Tourism Office', status: 'Pending', terms_accepted_at: now().toISOString()
+      }
+    });
+    if (!response.ok) {
+      return response.status === 409
+        ? fail(409, 'A guide application already exists for this email.')
+        : fail(502, 'We could not save your application. Request a new code and try again.');
+    }
+    return { status: 200, body: { ok: true } };
+  }
+
   return async (request) => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
     if (request.method !== 'POST') return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
@@ -234,6 +295,8 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
         result = await createAdmin(body, request.headers.get('Authorization'), body.action === 'create-barangay-admin');
       } else if (body.action === 'register-resort-manager') {
         result = await registerResortManager(body);
+      } else if (body.action === 'register-guide-existing-user') {
+        result = await registerGuideExistingUser(body);
       } else {
         result = fail(400, 'Unsupported account request.');
       }

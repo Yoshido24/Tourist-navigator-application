@@ -1102,6 +1102,15 @@ img {
   gap: 0.8rem;
 }
 
+#booking-email-verification:not([hidden]) {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .booking-form label {
   font-weight: 600;
 }

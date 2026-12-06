@@ -33,21 +33,35 @@
           <input id="guide-auth-name" name="name" required />
           <label for="guide-auth-email">Email address</label>
           <input id="guide-auth-email" name="email" type="email" required />
+          <div id="guide-existing-user-option" hidden>
+            <label class="checkbox-row" for="guide-existing-user">
+              <input id="guide-existing-user" type="checkbox" disabled />
+              <span>I already used this email for a tourist booking.</span>
+            </label>
+          </div>
+          <div id="guide-existing-email-fields" hidden>
+            <button id="guide-send-code" class="btn btn-secondary" type="button">Send email code</button>
+            <label for="guide-existing-code">Email verification code</label>
+            <input id="guide-existing-code" name="verificationCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" />
+          </div>
           <label for="guide-auth-specialty">Specialty</label>
           <input id="guide-auth-specialty" name="specialty" placeholder="Nature trails" required />
           <label for="guide-auth-contact-application">Contact number</label>
           <input id="guide-auth-contact-application" name="contact" type="tel" required />
+          <p class="form-help">Your name and contact number may be shared with tourists assigned to you.</p>
           <label for="guide-auth-address">Home address</label>
           <input id="guide-auth-address" name="address" required />
           <label for="guide-auth-id-number">Valid ID number</label>
           <input id="guide-auth-id-number" name="idNumber" required />
           <label for="guide-auth-experience">Guiding experience</label>
           <textarea id="guide-auth-experience" name="experience" rows="3" placeholder="Tell the Tourism Office about your experience." required></textarea>
-          <label for="guide-auth-password-application">Create password</label>
-          <input id="guide-auth-password-application" name="password" type="password" minlength="8" autocomplete="new-password" required />
-          <p class="form-help">At least 8 characters with letters and numbers.</p>
-          <label for="guide-auth-password-confirm">Confirm password</label>
-          <input id="guide-auth-password-confirm" name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required />
+          <div id="guide-password-fields">
+            <label for="guide-auth-password-application">Create password</label>
+            <input id="guide-auth-password-application" name="password" type="password" minlength="8" autocomplete="new-password" required />
+            <p class="form-help">At least 8 characters with letters and numbers.</p>
+            <label for="guide-auth-password-confirm">Confirm password</label>
+            <input id="guide-auth-password-confirm" name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required />
+          </div>
           <label for="guide-auth-availability">Availability</label>
           <input id="guide-auth-availability" name="availability" placeholder="Weekends" required />
           <fieldset class="guide-interview-fields">

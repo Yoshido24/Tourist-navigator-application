@@ -6,6 +6,7 @@ const handlerPath = new URL('./secure-booking.mjs', import.meta.url);
 const configPath = new URL('../../config.toml', import.meta.url);
 const env = {
   SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_ANON_KEY: 'anon-test-key',
   SUPABASE_SERVICE_ROLE_KEY: 'service-role-test-key',
   RECAPTCHA_SECRET_KEY: 'recaptcha-secret-test-key'
 };
@@ -13,6 +14,8 @@ const bookingRequest = {
   action: 'create-booking',
   termsAccepted: true,
   captchaToken: 'valid-token',
+  email: 'tourist@example.com',
+  verificationCode: '123456',
   booking: {
     attractionId: 'river',
     attractionName: 'Untrusted name',
@@ -64,6 +67,9 @@ test('verifies CAPTCHA and inserts a normalized booking', async () => {
     if (url.pathname.endsWith('/rest/v1/attractions')) {
       return jsonResponse([{ id: 'river', name: 'River Attraction', barangay_id: 'b1' }]);
     }
+    if (url.pathname === '/auth/v1/verify') {
+      return jsonResponse({ user: { id: 'tourist-id', email: 'tourist@example.com', email_confirmed_at: '2026-01-01' } });
+    }
     if (url.pathname.endsWith('/rest/v1/bookings')) {
       return jsonResponse([{ id: 'booking-test-id' }]);
     }
@@ -79,8 +85,8 @@ test('verifies CAPTCHA and inserts a normalized booking', async () => {
 
   assert.equal(response.status, 200);
   assert.equal(result.ok, true);
-  assert.equal(calls.length, 3);
-  const inserted = JSON.parse(calls[2].init.body);
+  assert.equal(calls.length, 4);
+  const inserted = JSON.parse(calls[3].init.body);
   assert.equal(inserted.id, 'booking-test-id');
   assert.equal(inserted.attractionName, 'River Attraction');
   assert.equal(inserted.status, 'Pending');
@@ -95,6 +101,9 @@ test('accepts a booking without CAPTCHA when server-side verification is disable
     calls.push({ url, init });
     if (url.pathname.endsWith('/rest/v1/attractions')) {
       return jsonResponse([{ id: 'river', name: 'River Attraction', barangay_id: 'b1' }]);
+    }
+    if (url.pathname === '/auth/v1/verify') {
+      return jsonResponse({ user: { id: 'tourist-id', email: 'tourist@example.com', email_confirmed_at: '2026-01-01' } });
     }
     if (url.pathname.endsWith('/rest/v1/bookings')) {
       return jsonResponse([{ id: 'booking-test-id' }]);
@@ -117,7 +126,7 @@ test('accepts a booking without CAPTCHA when server-side verification is disable
 
   assert.equal(response.status, 200);
   assert.equal(result.ok, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.equal(calls.some(({ url }) => url.hostname === 'www.google.com'), false);
 });
 
@@ -255,12 +264,64 @@ function bookingBackend({
     if (url.hostname === 'www.google.com') return jsonResponse({ success: true });
     if (url.pathname.endsWith('/rest/v1/attractions')) return jsonResponse(attraction ? [attraction] : []);
     if (url.pathname.endsWith('/rest/v1/resorts')) return jsonResponse(resort ? [resort] : []);
+    if (url.pathname === '/auth/v1/verify') return jsonResponse({ user: { id: 'tourist-id', email: 'tourist@example.com', email_confirmed_at: '2026-01-01' } });
     if (url.pathname.endsWith('/rest/v1/bookings')) return jsonResponse([JSON.parse(init.body)]);
     throw new Error(`Unexpected request: ${url}`);
   };
   const inserts = () => calls.filter(({ url, init }) => url.pathname.endsWith('/rest/v1/bookings') && init.method === 'POST');
   return { calls, fetchImpl, inserts };
 }
+
+test('stores only an email verified by Supabase for a tourist booking', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(async (input, init = {}) => {
+    if (new URL(input).pathname === '/auth/v1/verify') {
+      assert.deepEqual(JSON.parse(init.body), { email: 'tourist@example.com', token: '123456', type: 'email' });
+      return jsonResponse({ user: { id: 'tourist-id', email: 'tourist@example.com', email_confirmed_at: '2026-01-01' } });
+    }
+    return backend.fetchImpl(input, init);
+  });
+  const response = await handler(post({
+    ...bookingRequest,
+    email: 'Tourist@example.com',
+    verificationCode: '123456'
+  }));
+  assert.equal(response.status, 200);
+  const inserted = JSON.parse(backend.inserts()[0].init.body);
+  assert.equal(inserted.tourist_email, 'tourist@example.com');
+  assert.equal('verificationCode' in inserted, false);
+});
+
+test('rejects invalid or mismatched email verification without creating a booking', async () => {
+  for (const result of [
+    jsonResponse({ error: 'invalid' }, 400),
+    jsonResponse({ user: { id: 'other', email: 'other@example.com', email_confirmed_at: '2026-01-01' } })
+  ]) {
+    const backend = bookingBackend();
+    const handler = await createHandler(async (input, init = {}) =>
+      new URL(input).pathname === '/auth/v1/verify' ? result : backend.fetchImpl(input, init));
+    const response = await handler(post({ ...bookingRequest, email: 'tourist@example.com', verificationCode: '123456' }));
+    assert.equal(response.status, 400);
+    assert.equal(backend.inserts().length, 0);
+  }
+});
+
+test('rejects an incomplete email verification challenge before creating a booking', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl);
+  const response = await handler(post({ ...bookingRequest, email: 'tourist@example.com', verificationCode: '12' }));
+  assert.equal(response.status, 400);
+  assert.equal(backend.inserts().length, 0);
+});
+
+test('rejects attraction bookings that omit email verification entirely', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl);
+  const { email, verificationCode, ...body } = bookingRequest;
+  const response = await handler(post(body));
+  assert.equal(response.status, 400);
+  assert.equal(backend.inserts().length, 0);
+});
 
 test('routes an attraction booking to the barangay of the stored attraction', async () => {
   const backend = bookingBackend();

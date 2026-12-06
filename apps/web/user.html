@@ -190,6 +190,16 @@
               <label for="contact">Contact number</label>
               <input id="contact" name="contact" placeholder="0917-123-4567" required />
 
+              <fieldset id="booking-email-verification" disabled hidden>
+                <label for="booking-email">Email address</label>
+                <input id="booking-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+                <p class="form-help">We will email your guide's name and phone number after assignment.</p>
+                <button id="booking-send-code" class="btn btn-secondary" type="button">Send email code</button>
+                <label for="booking-code">Email verification code</label>
+                <input id="booking-code" name="verificationCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+                <p id="booking-code-status" role="status" hidden></p>
+              </fieldset>
+
               <fieldset class="party-counts">
                 <legend>How many people are joining?</legend>
                 <div class="party-count">
@@ -228,7 +238,7 @@
               <button class="btn btn-primary" type="submit">Confirm booking</button>
               <p id="booking-error" class="success-message error-message" role="alert" hidden></p>
               <p id="booking-success" class="success-message" hidden>
-                Booking confirmed! Use the directions below to reach the site.
+                Booking request sent. The barangay admin will review your request.
               </p>
               <p id="booking-sync-warning" class="booking-sync-warning" hidden></p>
             </form>

@@ -34,6 +34,12 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled) {
   if (targetType !== 'attraction' && targetType !== 'resort') {
     return { error: 'Booking details are invalid.' };
   }
+  if (targetType === 'attraction' &&
+      (typeof body.email !== 'string' || body.email.length > 254 ||
+       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
+       typeof body.verificationCode !== 'string' || !/^\d{6}$/.test(body.verificationCode))) {
+    return { error: 'Enter your email and its six-digit verification code.' };
+  }
 
   const requiredText = [
     [targetType === 'resort' ? 'resortId' : 'attractionId', 100],
@@ -110,6 +116,8 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled) {
 
   return {
     captchaToken: captchaEnabled ? body.captchaToken.trim() : '',
+    email: body.email.trim().toLowerCase(),
+    verificationCode: body.verificationCode,
     targetType,
     targetId: input.attractionId.trim(),
     booking: {
@@ -239,8 +247,39 @@ export function createSecureBookingHandler({
         }
       }
 
+      let verifiedEmail;
+      if (normalized.email) {
+        if (!env.SUPABASE_ANON_KEY) {
+          console.error('Booking function is missing the Supabase anon key.');
+          return jsonResponse({ ok: false, error: 'Email verification is not configured.' }, 500);
+        }
+        const verificationResponse = await fetchImpl(`${supabaseUrl}/auth/v1/verify`, {
+          method: 'POST',
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email: normalized.email, token: normalized.verificationCode, type: 'email' })
+        });
+        if (!verificationResponse.ok) {
+          const unavailable = verificationResponse.status === 429 || verificationResponse.status >= 500;
+          return jsonResponse({
+            ok: false,
+            error: unavailable ? 'Email verification is temporarily unavailable.' : 'The email code is incorrect or expired. Request a new code.'
+          }, unavailable ? 503 : 400);
+        }
+        const { user } = await verificationResponse.json();
+        if (!user?.id || !user.email_confirmed_at || typeof user.email !== 'string' ||
+            user.email.trim().toLowerCase() !== normalized.email) {
+          return jsonResponse({ ok: false, error: 'The verified email does not match your booking.' }, 400);
+        }
+        verifiedEmail = user.email.trim().toLowerCase();
+      }
+
       const booking = {
         ...normalized.booking,
+        ...(verifiedEmail ? { tourist_email: verifiedEmail } : {}),
         attractionName: destination.name,
         target_id: destination.id,
         barangay_id: destination.barangay_id ?? null,

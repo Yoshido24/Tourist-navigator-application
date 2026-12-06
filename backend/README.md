@@ -24,6 +24,7 @@ Run these scripts in the Supabase SQL Editor in order:
 13. `database/resort-profile.sql`
 14. `database/shop-product-photos.sql`
 15. `database/booking-exports.sql`
+16. `database/guide-notifications.sql`
 
 `resort-profile.sql` adds resort facilities, hours, Facebook link, house rules,
 map pin and owner-managed closed dates. Closed dates take effect immediately
@@ -134,6 +135,7 @@ project, then deploy:
 ```powershell
 supabase functions deploy secure-api
 supabase functions deploy local-accounts
+supabase functions deploy guide-notifications
 ```
 
 Keep `local-accounts` configured with `verify_jwt = false`: public resort-owner
@@ -152,5 +154,69 @@ existing accounts automatically.
 
 Set `RECAPTCHA_ENABLED` consistently in the public frontend config and Supabase
 secrets. If enabled, store `RECAPTCHA_SECRET_KEY` only in Supabase secrets.
+
+## Assigned-guide emails
+
+New attraction bookings verify the tourist's email with the Supabase Auth
+six-digit code. When a barangay admin assigns or changes the guide, a private
+database queue records the assignment. The worker emails the verified tourist
+the guide's name and contact number. Old bookings without a verified email
+remain valid but do not receive these messages. A missing guide number or a
+failed email is logged and retried; ensure guide contact numbers are current.
+
+The tourist email flow is disabled by default with `GUIDE_NOTIFICATION_ENABLED`
+in `frontend/shared/config/supabase.public.js`. Apply
+`database/guide-notifications.sql` before deploying `secure-api`, then
+configure the Auth templates, worker and scheduler before enabling that flag
+and publishing the updated tourist page. Deploy `secure-api` and the matching tourist page in
+coordination: older tourist clients cannot create attraction bookings after
+the updated function requires a verified email. Resort bookings are unchanged.
+Deploy `local-accounts` and the matching partner app together as well.
+
+1. Configure both the Magic Link and Confirm Signup templates as described in
+   the root README. Test a new tourist email and a new guide signup with the
+   project's actual email-confirmation settings.
+2. Enable Brevo transactional email, verify the sender, and create a **Brevo API
+   key**. This is separate from the SMTP key used by Supabase Auth.
+3. In Supabase Edge Function secrets, set `BREVO_API_KEY`,
+   `BREVO_SENDER_EMAIL` (the verified sender), and `GUIDE_NOTIFICATION_SECRET`
+   (a random secret of at least 32 characters). Never put these in source,
+   client configuration, or a committed file.
+4. Deploy `guide-notifications` with `verify_jwt = false` as configured.
+   The function checks `GUIDE_NOTIFICATION_SECRET` itself.
+5. Enable `pg_cron`, `pg_net`, and Vault. In the SQL Editor, replace the
+   placeholders below with the project URL and the *same* worker secret; do
+   not save the resulting SQL in the repository. Create each Vault secret
+   once; use Vault's update function when rotating it.
+
+```sql
+select vault.create_secret('<PROJECT_URL>', 'guide_notifications_url');
+select vault.create_secret('<WORKER_SECRET>', 'guide_notifications_secret');
+select cron.schedule('guide-notifications', '* * * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'guide_notifications_url')
+      || '/functions/v1/guide-notifications',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-notification-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'guide_notifications_secret')
+    ),
+    body := '{}'::jsonb
+  );
+$$);
+```
+
+`pg_net` temporarily stores the worker secret in its request queue; restrict
+database login access. Use a dedicated worker secret, not the service-role
+key. Check Edge Function logs and the `guide_assignment_notifications` queue
+for failed or pending jobs. Brevo can accept an email without guaranteeing
+delivery; inspect its delivery logs as well. A retry after an ambiguous
+provider response can produce a duplicate email after Brevo's idempotency
+window. Reassigning a guide while an email is being sent is temporarily
+blocked; retry shortly. Email providers can still deliver messages out of
+order, so tourists should use the most recent assignment timestamp in the
+message. An expired worker lease cannot prevent a stalled worker from sending
+an older message. Test the complete flow with a real email before release.
+`database/guide-notifications.test.sql` exercises the queue in a disposable
+database after all migrations.
 
 For the full Netlify and Supabase launch checklist, see the root `README.md`.
