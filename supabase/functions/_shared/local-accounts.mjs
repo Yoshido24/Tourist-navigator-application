@@ -54,7 +54,7 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     return (await response.json()).length === new Set(ids).size;
   }
 
-  async function createBarangayAdmin(body, authorization) {
+  async function createAdmin(body, authorization, barangayAdmin) {
     const token = /^Bearer\s+(.+)$/i.exec(authorization || '')?.[1];
     if (!token) return fail(401, 'Please sign in as a Municipal Super Admin.');
 
@@ -64,25 +64,27 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
     if (!callerResponse.ok) return fail(401, 'Your session is not valid. Please sign in again.');
     const caller = await callerResponse.json();
     if (!SUPER_ADMIN_ROLES.includes(caller?.app_metadata?.role)) {
-      return fail(403, 'Only a Municipal Super Admin can create Barangay Admin accounts.');
+      return fail(403, 'Only a Municipal Super Admin can create admin accounts.');
     }
 
     const credentialError = validateCredentials(body);
-    const ids = body.barangayIds;
     if (credentialError) return fail(400, credentialError);
     if (!isOptionalText(body.name, 120)) return fail(400, 'Name must be 120 characters or fewer.');
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || !ids.every((id) => isText(id, 100)) ||
-        new Set(ids).size !== ids.length) {
-      return fail(400, 'Choose at least one barangay, without duplicates.');
-    }
-    if (!(await barangaysExist(ids))) return fail(400, 'One or more barangays do not exist.');
+    const ids = body.barangayIds;
+    if (barangayAdmin) {
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || !ids.every((id) => isText(id, 100)) ||
+          new Set(ids).size !== ids.length) {
+        return fail(400, 'Choose at least one barangay, without duplicates.');
+      }
+      if (!(await barangaysExist(ids))) return fail(400, 'One or more barangays do not exist.');
 
-    const coveredResponse = await rest('barangay_admin_assignments', {
-      query: { select: 'barangay_id', barangay_id: inList(ids) }
-    });
-    if (!coveredResponse.ok) throw new Error(`assignment lookup HTTP ${coveredResponse.status}`);
-    if ((await coveredResponse.json()).length) {
-      return fail(409, 'A selected barangay already has a Barangay Admin.');
+      const coveredResponse = await rest('barangay_admin_assignments', {
+        query: { select: 'barangay_id', barangay_id: inList(ids) }
+      });
+      if (!coveredResponse.ok) throw new Error(`assignment lookup HTTP ${coveredResponse.status}`);
+      if ((await coveredResponse.json()).length) {
+        return fail(409, 'A selected barangay already has a Barangay Admin.');
+      }
     }
 
     const userResponse = await fetchImpl(`${base}/auth/v1/admin/users`, {
@@ -92,12 +94,13 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
         email: body.email.trim(),
         password: body.password,
         email_confirm: true,
-        app_metadata: { role: 'barangay_admin' },
+        app_metadata: { role: barangayAdmin ? 'barangay_admin' : 'municipal_super_admin' },
         user_metadata: { name: (body.name || '').trim() }
       })
     });
     if (!userResponse.ok) return fail(userResponse.status === 422 ? 409 : 502, 'That account could not be created. The email may already be in use.');
     const { id: userId } = await userResponse.json();
+    if (!barangayAdmin) return { status: 200, body: { ok: true, userId } };
 
     const assignResponse = await rest('barangay_admin_assignments', {
       method: 'POST',
@@ -227,8 +230,8 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
 
     try {
       let result;
-      if (body.action === 'create-barangay-admin') {
-        result = await createBarangayAdmin(body, request.headers.get('Authorization'));
+      if (body.action === 'create-barangay-admin' || body.action === 'create-municipal-admin') {
+        result = await createAdmin(body, request.headers.get('Authorization'), body.action === 'create-barangay-admin');
       } else if (body.action === 'register-resort-manager') {
         result = await registerResortManager(body);
       } else {

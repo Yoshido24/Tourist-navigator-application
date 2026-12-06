@@ -5,6 +5,21 @@ import test from 'node:test';
 
 const statePath = new URL('./state.js', import.meta.url);
 
+test('a failed state load records its error for portals that cannot use fallback data', async () => {
+  const window = {};
+  const context = vm.createContext({
+    window, console: { warn() {} },
+    SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'test',
+    supabase: { createClient: () => ({
+      auth: { getSession: async () => ({ data: { session: null } }) },
+      from: () => ({ select: async () => ({ data: null, error: new Error('Offline') }) })
+    }) }
+  });
+  vm.runInContext(readFileSync(statePath, 'utf8'), context);
+  await vm.runInContext('loadState()', context);
+  assert.ok(window.lastLoadErrors.state);
+});
+
 test('attraction photos keep checked photos and upload new files to public storage', async () => {
   const uploads = [];
   const context = vm.createContext({

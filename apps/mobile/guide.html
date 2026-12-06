@@ -11,8 +11,10 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../../frontend/mobile/css/portal.css" />
+    <link rel="stylesheet" href="../../frontend/shared/css/app-activity.css" />
   </head>
   <body class="guide-mobile-portal" data-auth-portal="guide">
+    <script src="../../frontend/shared/js/app-activity.js"></script>
     <header class="topbar">
       <a class="brand" href="guide-auth.html">
         <img class="brand-logo" src="../../assets/logos/tourism-logo.png" alt="Montalban Tourism logo" />
@@ -34,7 +36,14 @@
       </nav>
     </header>
 
-    <main class="page-shell">
+    <div id="guide-load-error" class="page-shell" role="alert" hidden>
+      <article class="dashboard-card">
+        <h2>Could not load your guide dashboard</h2>
+        <p>Check your connection and try again. Your account has not been signed out.</p>
+        <button id="guide-retry" class="btn btn-primary" type="button">Try again</button>
+      </article>
+    </div>
+    <main id="guide-content" class="page-shell">
       <section id="guide-overview" class="hero guide-tab-panel" role="tabpanel">
         <div class="hero-copy">
           <p class="eyebrow">Guide portal</p>

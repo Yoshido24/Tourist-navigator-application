@@ -46,7 +46,8 @@ const USE_SUPABASE = typeof SUPABASE_URL !== 'undefined' &&
 
 const authPortal = typeof document !== 'undefined' ? document.body?.dataset.authPortal || 'public' : 'public';
 const supabaseClient = USE_SUPABASE ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { storageKey: `montalban-auth-${SUPABASE_URL}-${authPortal}` }
+  auth: { storageKey: `montalban-auth-${SUPABASE_URL}-${authPortal}` },
+  ...(typeof window !== 'undefined' && window.AppActivity ? { global: { fetch: window.AppActivity.fetch } } : {})
 }) : null;
 
 function resortProfileMarkup(resort) {
@@ -576,6 +577,7 @@ async function loadState() {
     };
   } catch (error) {
     console.warn('Unable to read the shared database. Using fallback data.', error);
+    window.lastLoadErrors = { ...window.lastLoadErrors, state: error };
     return getFallbackState();
   }
 }

@@ -16,8 +16,10 @@
       crossorigin=""
     />
     <link rel="stylesheet" href="../../frontend/desktop/css/portal.css" />
+    <link rel="stylesheet" href="../../frontend/shared/css/app-activity.css" />
   </head>
   <body class="admin-desktop-only" data-auth-portal="admin">
+    <script src="../../frontend/shared/js/app-activity.js"></script>
     <div class="desktop-only-notice" role="status">
       <h1>Admin portal</h1>
       <p>Please open the admin portal on a laptop or desktop for the full management workspace.</p>
@@ -409,6 +411,7 @@
           </article>
           <article class="dashboard-card">
             <h3>Create a Barangay Admin</h3>
+            <p>Create an account and choose the barangays it can manage. Each barangay can have one admin.</p>
             <form id="create-barangay-admin-form" class="booking-form">
               <label for="new-barangay-admin-name">Name</label>
               <input id="new-barangay-admin-name" required maxlength="120" />
@@ -416,9 +419,24 @@
               <input id="new-barangay-admin-email" type="email" required autocomplete="off" />
               <label for="new-barangay-admin-password">Temporary password</label>
               <input id="new-barangay-admin-password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" />
-              <label for="new-barangay-admin-areas">Assigned barangays</label>
-              <select id="new-barangay-admin-areas" multiple required size="5"></select>
+              <fieldset>
+                <legend>Assigned barangays</legend>
+                <div id="new-barangay-admin-areas"></div>
+              </fieldset>
               <button class="btn btn-primary" type="submit">Create admin account</button>
+            </form>
+          </article>
+          <article class="dashboard-card">
+            <h3>Create a Municipal Admin</h3>
+            <p>This account will have the same municipal admin permissions as yours.</p>
+            <form id="create-municipal-admin-form" class="booking-form">
+              <label for="new-municipal-admin-name">Name</label>
+              <input id="new-municipal-admin-name" required maxlength="120" />
+              <label for="new-municipal-admin-email">Email</label>
+              <input id="new-municipal-admin-email" type="email" required maxlength="254" autocomplete="off" />
+              <label for="new-municipal-admin-password">Temporary password</label>
+              <input id="new-municipal-admin-password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" />
+              <button class="btn btn-primary" type="submit">Create municipal admin</button>
             </form>
           </article>
         </div>

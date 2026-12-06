@@ -131,6 +131,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupGuideMenu();
   setupGuideLogout();
   appState = await loadState();
+  if (window.lastLoadErrors?.guides || window.lastLoadErrors?.state) {
+    document.getElementById('guide-content').hidden = true;
+    document.getElementById('guide-load-error').hidden = false;
+    document.getElementById('guide-retry')?.addEventListener('click', () => window.location.reload());
+    return;
+  }
   if (!appState.guides.some((guide) => guide.auth_user_id === signedInGuideUserId && guide.status === 'Approved')) {
     await supabaseClient.auth.signOut();
     window.location.replace('guide-login.html');

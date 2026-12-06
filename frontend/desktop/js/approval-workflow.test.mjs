@@ -131,37 +131,44 @@ test('municipal approval sends the selected pending attraction to the review fun
 test('barangay admin creation shows why the account could not be created', async () => {
   const handlers = {};
   const elements = new Map();
+  let submitted;
   const element = (id) => {
     if (!elements.has(id)) elements.set(id, {
       dataset: {}, hidden: true, textContent: '', innerHTML: '', value: '',
       classList: { toggle() {} },
       addEventListener(type, fn) { handlers[`${id}:${type}`] = fn; },
+      querySelector() { return { disabled: false, textContent: 'Create admin account' }; },
       querySelectorAll() { return []; }
     });
     return elements.get(id);
   };
-  element('new-barangay-admin-areas').selectedOptions = [{ value: 'area' }];
   const client = {
     from() { return {
       select() { return this; }, eq() { return this; }, order() { return this; },
       then(resolve) { resolve({ data: [], error: null }); }
     }; },
-    functions: { invoke: async () => ({
+    functions: { invoke: async (_name, options) => {
+      submitted = options.body;
+      return {
       data: null, error: {
         message: 'Edge Function returned a non-2xx status code',
         context: new Response(JSON.stringify({ ok: false, error: 'A selected barangay already has a Barangay Admin.' }), {
           status: 409, headers: { 'Content-Type': 'application/json' }
         })
       }
-    }) }
+    }; } }
   };
   const getFunctionErrorMessage = vm.runInNewContext(
     `${readFileSync(new URL('../../shared/js/state.js', import.meta.url), 'utf8')}\ngetFunctionErrorMessage`,
     { console }
   );
-  const context = vm.createContext({ document: { getElementById: element }, window: {}, supabaseClient: client, escapeHtml: String, getFunctionErrorMessage });
+  const context = vm.createContext({
+    document: { getElementById: element, querySelectorAll: () => [{ value: 'area' }] },
+    window: {}, supabaseClient: client, escapeHtml: String, getFunctionErrorMessage
+  });
   vm.runInContext(readFileSync(new URL('../features/local-admin/local-admin.js', import.meta.url), 'utf8'), context);
   context.window.LocalAdminFeature.setup();
   await handlers['create-barangay-admin-form:submit']({ preventDefault() {} });
+  assert.deepEqual(Array.from(submitted.barangayIds), ['area']);
   assert.equal(element('local-admin-message').textContent, 'A selected barangay already has a Barangay Admin.');
 });

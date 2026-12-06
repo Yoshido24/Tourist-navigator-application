@@ -9,10 +9,10 @@
   }
 
   function renderBarangayOptions(barangays) {
-    const select = document.getElementById('new-barangay-admin-areas');
-    select.innerHTML = barangays.map((barangay) =>
-      `<option value="${escapeHtml(barangay.id)}">${escapeHtml(barangay.name)}</option>`
-    ).join('');
+    const container = document.getElementById('new-barangay-admin-areas');
+    container.innerHTML = barangays.map((barangay) =>
+      `<label class="checkbox-row"><input type="checkbox" value="${escapeHtml(barangay.id)}"><span>${escapeHtml(barangay.name)}</span></label>`
+    ).join('') || '<p>No barangays available. Add one first.</p>';
   }
 
   async function loadReviews() {
@@ -201,6 +201,7 @@
     }
     const barangayForm = document.getElementById('create-barangay-form');
     const adminForm = document.getElementById('create-barangay-admin-form');
+    const municipalForm = document.getElementById('create-municipal-admin-form');
     if (!barangayForm || barangayForm.dataset.bound === 'true') return;
     barangayForm.dataset.bound = 'true';
     adminForm.dataset.bound = 'true';
@@ -215,23 +216,38 @@
       showMessage(`${name} added.`);
       await loadReviews();
     });
-    adminForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const barangayIds = Array.from(document.getElementById('new-barangay-admin-areas').selectedOptions, (option) => option.value);
-      if (!barangayIds.length) return showMessage('Select at least one barangay.', true);
-      const { data, error } = await supabaseClient.functions.invoke('local-accounts', {
-        body: {
-          action: 'create-barangay-admin',
-          name: document.getElementById('new-barangay-admin-name').value.trim(),
-          email: document.getElementById('new-barangay-admin-email').value.trim(),
-          password: document.getElementById('new-barangay-admin-password').value,
-          barangayIds
+    for (const [form, type] of [[adminForm, 'barangay'], [municipalForm, 'municipal']]) {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const barangayIds = type === 'barangay'
+          ? Array.from(document.querySelectorAll('#new-barangay-admin-areas input:checked'), (input) => input.value)
+          : [];
+        if (type === 'barangay' && !barangayIds.length) return showMessage('Select at least one barangay.', true);
+        const button = form.querySelector('[type="submit"]');
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Creating account...';
+        try {
+          const { data, error } = await supabaseClient.functions.invoke('local-accounts', {
+            body: {
+              action: `create-${type}-admin`,
+              name: document.getElementById(`new-${type}-admin-name`).value.trim(),
+              email: document.getElementById(`new-${type}-admin-email`).value.trim(),
+              password: document.getElementById(`new-${type}-admin-password`).value,
+              ...(type === 'barangay' ? { barangayIds } : {})
+            }
+          });
+          if (error || !data?.ok) throw new Error(await getFunctionErrorMessage(data, error, 'Admin account could not be created.'));
+          form.reset();
+          showMessage(`${type === 'barangay' ? 'Barangay' : 'Municipal'} Admin account created. Share the temporary password securely.`);
+        } catch (error) {
+          showMessage(error.message, true);
+        } finally {
+          button.disabled = false;
+          button.textContent = label;
         }
       });
-      if (error || !data?.ok) return showMessage(await getFunctionErrorMessage(data, error, 'Admin account could not be created.'), true);
-      adminForm.reset();
-      showMessage('Barangay Admin account created and assigned. Share the temporary password securely.');
-    });
+    }
     loadReviews().catch((error) => showMessage(error.message, true));
   }
 

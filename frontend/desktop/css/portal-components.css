@@ -897,6 +897,23 @@ img {
   font: inherit;
 }
 
+#new-barangay-admin-areas {
+  display: grid;
+  gap: .5rem;
+  margin-top: .5rem;
+}
+
+#new-barangay-admin-areas label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.booking-form #new-barangay-admin-areas input {
+  width: auto;
+  margin: 0;
+}
+
 .step-list {
   padding-left: 1rem;
   margin: 0;

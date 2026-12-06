@@ -17,7 +17,9 @@ test('builds an Android site that opens the guide and resort partner portal', ()
       'apps/mobile/guide.html',
       'apps/desktop/resort-manager.html',
       'apps/desktop/resort-signup.html',
-      'frontend/shared/js/state.js'
+      'frontend/shared/js/state.js',
+      'frontend/shared/js/app-activity.js',
+      'frontend/shared/css/app-activity.css'
     ]) {
       assert.equal(existsSync(path.join(output, file)), true, `${file} should be bundled`);
     }

@@ -105,6 +105,43 @@ async function createHandler(fetchImpl) {
   return createLocalAccountsHandler({ env, fetchImpl, now: () => new Date('2026-11-17T08:00:00.000Z') });
 }
 
+test('a municipal admin can create another municipal admin', async () => {
+  const backend = createBackend();
+  const response = await (await createHandler(backend.fetchImpl))(request({
+    action: 'create-municipal-admin',
+    email: 'admin@example.com',
+    password: 'a-strong-password',
+    name: 'Municipal Admin'
+  }));
+  assert.equal(response.status, 200);
+  const [created] = backend.find('POST', '/auth/v1/admin/users');
+  assert.equal(created.body.app_metadata.role, 'municipal_super_admin');
+  assert.equal(created.body.email, 'admin@example.com');
+  assert.equal(backend.find('POST', '/rest/v1/barangay_admin_assignments').length, 0);
+});
+
+test('other users cannot create municipal admins', async () => {
+  for (const role of ['barangay_admin', 'authenticated', null]) {
+    const backend = createBackend({ callerRole: role });
+    const response = await (await createHandler(backend.fetchImpl))(request({
+      action: 'create-municipal-admin', email: 'admin@example.com',
+      password: 'a-strong-password', name: 'Municipal Admin'
+    }));
+    assert.ok([401, 403].includes(response.status));
+    assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+  }
+});
+
+test('municipal admin creation validates credentials before writing', async () => {
+  const backend = createBackend();
+  const response = await (await createHandler(backend.fetchImpl))(request({
+    action: 'create-municipal-admin', email: 'not-an-email',
+    password: 'short', name: 'Municipal Admin'
+  }));
+  assert.equal(response.status, 400);
+  assert.equal(backend.find('POST', '/auth/v1/admin/users').length, 0);
+});
+
 test('resort registration rejects requests without an email verification code', async () => {
   const backend = createBackend();
   const { verificationCode, ...body } = registerBody;

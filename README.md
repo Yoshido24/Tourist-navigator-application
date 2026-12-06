@@ -104,6 +104,9 @@ recovery links use the app's local web origin and are not usable from an email
 app. Configure and test a hosted redirect or Android deep link before release,
 including Supabase Auth's allowed redirect URLs. The app needs internet access
 for its backend and externally hosted libraries.
+The partner app can refresh with its button or by pulling down at the top of
+the page, including while signed in. Refresh warns about unsaved changes;
+Android's back button returns through dashboard tabs and visited pages.
 
 ## Prepare the iOS partner app
 
@@ -146,6 +149,10 @@ The app uses port 43172 on localhost; it reports an error if that port is in use
    ```
 
    Do not allow users to edit their own app metadata.
+   Once signed in, a Municipal Super Admin can create additional municipal or
+   barangay admins under **Barangays and admins**. Municipal admins have full
+   municipal permissions; share temporary passwords securely. Each barangay
+   can have only one assigned Barangay Admin.
 5. Link the Supabase CLI to the project and deploy both Edge Functions:
 
    ```powershell
@@ -159,6 +166,7 @@ The app uses port 43172 on localhost; it reports an error if that port is in use
    `local-accounts` supports owner signup using an email code, so its function
    JWT setting must remain disabled as configured; the function verifies the
    email code itself and privileged staff actions verify the caller's role.
+   Redeploy `local-accounts` when publishing the municipal account form.
    `secure-api` is public and
    validates booking fields and terms. CAPTCHA is disabled by default, which
    leaves booking more exposed to automated spam. To enable it, set

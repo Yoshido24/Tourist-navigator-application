@@ -78,3 +78,37 @@ test('a rejected guide session is signed out when the dashboard starts', async (
   assert.equal(signedOut, true);
   assert.equal(redirected, 'guide-login.html');
 });
+
+test('a failed dashboard load keeps the guide signed in and offers a retry', async () => {
+  for (const failedPart of ['guides', 'state']) {
+    let start;
+    let signedOut = false;
+    let redirected = '';
+    const elements = {
+      'guide-load-error': { hidden: true },
+      'guide-content': { hidden: false }
+    };
+    const window = { location: { replace: (value) => { redirected = value; } } };
+    const context = vm.createContext({
+      window,
+      document: {
+        getElementById: (id) => elements[id] || null,
+        querySelectorAll: () => [],
+        addEventListener: (event, handler) => { if (event === 'DOMContentLoaded') start = handler; }
+      },
+      getAuthSession: async () => ({ user: { id: 'guide-user' } }),
+      getSessionRole: () => 'authenticated',
+      loadState: async () => {
+        window.lastLoadErrors = { [failedPart]: new Error('Offline') };
+        return { guides: [], bookings: [] };
+      },
+      supabaseClient: { auth: { signOut: async () => { signedOut = true; } } }
+    });
+    vm.runInContext(readFileSync(new URL('./portal.js', import.meta.url), 'utf8'), context);
+    await start();
+    assert.equal(signedOut, false);
+    assert.equal(redirected, '');
+    assert.equal(elements['guide-load-error'].hidden, false);
+    assert.equal(elements['guide-content'].hidden, true);
+  }
+});
