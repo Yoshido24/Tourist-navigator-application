@@ -164,7 +164,7 @@
 
       if (success) {
         success.textContent = emailEnabled
-          ? "Booking request sent. Your guide's contact details will be emailed after assignment."
+          ? 'Booking request sent. Guide contact emails are temporarily unavailable; please contact the barangay for details.'
           : 'Booking request sent. The barangay admin will review your request.';
         success.hidden = false;
       }

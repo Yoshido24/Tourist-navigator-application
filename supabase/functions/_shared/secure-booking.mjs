@@ -15,7 +15,7 @@ function parseIsoDate(value) {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : value;
 }
 
-function normalizeBookingRequest(body, now, createId, captchaEnabled) {
+function normalizeBookingRequest(body, now, createId, captchaEnabled, allowLegacyBookings) {
   if (body?.action !== 'create-booking') {
     return { error: 'Unsupported booking request.' };
   }
@@ -34,7 +34,8 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled) {
   if (targetType !== 'attraction' && targetType !== 'resort') {
     return { error: 'Booking details are invalid.' };
   }
-  if (targetType === 'attraction' &&
+  const hasEmailVerification = body.email !== undefined || body.verificationCode !== undefined;
+  if (targetType === 'attraction' && (!allowLegacyBookings || hasEmailVerification) &&
       (typeof body.email !== 'string' || body.email.length > 254 ||
        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
        typeof body.verificationCode !== 'string' || !/^\d{6}$/.test(body.verificationCode))) {
@@ -116,8 +117,10 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled) {
 
   return {
     captchaToken: captchaEnabled ? body.captchaToken.trim() : '',
-    email: body.email.trim().toLowerCase(),
-    verificationCode: body.verificationCode,
+    ...(hasEmailVerification ? {
+      email: body.email.trim().toLowerCase(),
+      verificationCode: body.verificationCode
+    } : {}),
     targetType,
     targetId: input.attractionId.trim(),
     booking: {
@@ -163,7 +166,7 @@ export function createSecureBookingHandler({
     }
 
     const captchaEnabled = env.RECAPTCHA_ENABLED !== 'false';
-    const normalized = normalizeBookingRequest(body, now, createId, captchaEnabled);
+    const normalized = normalizeBookingRequest(body, now, createId, captchaEnabled, env.ALLOW_LEGACY_BOOKINGS === 'true');
     if (normalized.error) {
       return jsonResponse({ ok: false, error: normalized.error }, 400);
     }

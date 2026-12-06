@@ -323,6 +323,24 @@ test('rejects attraction bookings that omit email verification entirely', async 
   assert.equal(backend.inserts().length, 0);
 });
 
+test('allows legacy bookings during rollout without storing an unverified email', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl, { ...env, ALLOW_LEGACY_BOOKINGS: 'true' });
+  const { email, verificationCode, ...body } = bookingRequest;
+  const response = await handler(post(body));
+  assert.equal(response.status, 200);
+  assert.equal('tourist_email' in JSON.parse(backend.inserts()[0].init.body), false);
+  assert.equal(backend.calls.some(({ url }) => url.pathname === '/auth/v1/verify'), false);
+});
+
+test('rollout still rejects incomplete email verification', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl, { ...env, ALLOW_LEGACY_BOOKINGS: 'true' });
+  const response = await handler(post({ ...bookingRequest, verificationCode: undefined }));
+  assert.equal(response.status, 400);
+  assert.equal(backend.inserts().length, 0);
+});
+
 test('routes an attraction booking to the barangay of the stored attraction', async () => {
   const backend = bookingBackend();
   const handler = await createHandler(backend.fetchImpl);

@@ -238,11 +238,11 @@ Booking decisions do not automatically send SMS notifications.
 Municipal Super Admins assign each guide to one barangay in the Guides section.
 Existing guides are unassigned until updated; Barangay Admins can access and
 assign approved guides only within their assigned barangays.
-The optional attraction booking email flow verifies the tourist's email and,
-once a guide is assigned, sends the guide's name and phone number. This is
-disabled by default and requires the database migration, scheduled worker, and Brevo transactional-email
+The attraction booking email flow verifies the tourist's email and,
+once a guide is assigned, sends the guide's name and phone number. It requires
+the database migration, scheduled worker, and Brevo transactional-email
 setup described in [backend setup](backend/README.md#assigned-guide-emails).
-Older tourist clients cannot create attraction bookings once the updated
-backend is deployed; publish the matching tourist update at the same time.
+Older tourist clients cannot create attraction bookings once the temporary
+legacy-booking setting is removed.
 
 When no Supabase connection is configured, the app falls back to IndexedDB in the browser. New installations start empty; admins can add attractions, guides, bookings, and shop products from the portals.

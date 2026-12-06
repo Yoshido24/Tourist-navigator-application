@@ -34,6 +34,9 @@ test('requires CAPTCHA for tourist attraction bookings', async () => {
   };
   const context = vm.createContext({
     window,
+    GUIDE_NOTIFICATION_ENABLED: false,
+    RECAPTCHA_ENABLED: true,
+    RECAPTCHA_SITE_KEY: 'test-site-key',
     document: {
       getElementById: (id) => elements[id] || null,
       createElement: () => ({}),
@@ -51,7 +54,6 @@ test('requires CAPTCHA for tourist attraction bookings', async () => {
       }
     }
   });
-  vm.runInContext(readFileSync(new URL('../../../shared/config/supabase.public.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('./booking.js', import.meta.url), 'utf8'), context);
   context.window.UserBookingFeature.setup(context.appState);
   await new Promise((resolve) => setImmediate(resolve));
@@ -139,6 +141,7 @@ test('requires a fresh email code before submitting and clears it if the address
   code.value = '123456';
   await handlers.submit({ preventDefault() {} });
   assert.equal(bookingCalls, 1);
+  assert.match(elements['booking-success'].textContent, /email.*(?:delayed|unavailable)/i);
   email.value = 'different@example.com';
   handlers['email-input']();
   assert.equal(code.value, '');

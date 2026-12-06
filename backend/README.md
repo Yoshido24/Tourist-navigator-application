@@ -164,13 +164,18 @@ the guide's name and contact number. Old bookings without a verified email
 remain valid but do not receive these messages. A missing guide number or a
 failed email is logged and retried; ensure guide contact numbers are current.
 
-The tourist email flow is disabled by default with `GUIDE_NOTIFICATION_ENABLED`
+The tourist email flow is controlled by `GUIDE_NOTIFICATION_ENABLED`
 in `frontend/shared/config/supabase.public.js`. Apply
 `database/guide-notifications.sql` before deploying `secure-api`, then
 configure the Auth templates, worker and scheduler before enabling that flag
-and publishing the updated tourist page. Deploy `secure-api` and the matching tourist page in
-coordination: older tourist clients cannot create attraction bookings after
-the updated function requires a verified email. Resort bookings are unchanged.
+and publishing the updated tourist page. To avoid interrupting existing
+bookings during rollout, temporarily set the Edge Function secret
+`ALLOW_LEGACY_BOOKINGS=true`, deploy `secure-api`, then enable the frontend
+flag and publish the tourist page. Once the new page is live, remove the
+secret to require email verification. Older tourist clients cannot create
+attraction bookings after that secret is removed. Resort bookings are unchanged.
+The tourist page currently warns that guide contact emails are unavailable;
+remove that warning after delivery is configured and verified.
 Deploy `local-accounts` and the matching partner app together as well.
 
 1. Configure both the Magic Link and Confirm Signup templates as described in
