@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 test('guide login uses a six-digit email code instead of a password', () => {
-  const html = readFileSync(new URL('../../../apps/mobile/guide-login.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../../../../apps/mobile/guide-login.html', import.meta.url), 'utf8');
   assert.match(html, /id="guide-auth-otp-group"[^>]*hidden[\s\S]*?id="guide-auth-code"[^>]*inputmode="numeric"[^>]*maxlength="6"/);
   assert.match(html, /frontend\/shared\/js\/email-otp-login\.js/);
   assert.doesNotMatch(html, /id="guide-auth-password"/);
@@ -73,7 +73,7 @@ test('a rejected guide session is signed out when the dashboard starts', async (
     loadState: async () => ({ guides: [{ id: 'g1', auth_user_id: 'rejected-guide', status: 'Rejected' }], bookings: [] }),
     supabaseClient: { auth: { signOut: async () => { signedOut = true; } } }
   });
-  vm.runInContext(readFileSync(new URL('./portal.js', import.meta.url), 'utf8'), context);
+  vm.runInContext(readFileSync(new URL('../../js/portal.js', import.meta.url), 'utf8'), context);
   await start();
   assert.equal(signedOut, true);
   assert.equal(redirected, 'guide-login.html');
@@ -104,7 +104,7 @@ test('a failed dashboard load keeps the guide signed in and offers a retry', asy
       },
       supabaseClient: { auth: { signOut: async () => { signedOut = true; } } }
     });
-    vm.runInContext(readFileSync(new URL('./portal.js', import.meta.url), 'utf8'), context);
+    vm.runInContext(readFileSync(new URL('../../js/portal.js', import.meta.url), 'utf8'), context);
     await start();
     assert.equal(signedOut, false);
     assert.equal(redirected, '');

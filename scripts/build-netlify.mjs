@@ -7,9 +7,10 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export function buildNetlifySite(outputDirectory = path.join(projectRoot, 'dist', 'netlify')) {
   mkdirSync(outputDirectory, { recursive: true });
 
-  for (const file of ['index.html', 'user.html', 'guide.html', 'admin.html', '_headers']) {
-    cpSync(path.join(projectRoot, file), path.join(outputDirectory, file));
+  for (const file of ['index.html', 'user.html', 'guide.html', 'admin.html']) {
+    cpSync(path.join(projectRoot, 'scripts', 'redirects', file), path.join(outputDirectory, file));
   }
+  cpSync(path.join(projectRoot, '_headers'), path.join(outputDirectory, '_headers'));
   for (const directory of ['apps', 'assets', 'frontend']) {
     cpSync(path.join(projectRoot, directory), path.join(outputDirectory, directory), { recursive: true });
   }

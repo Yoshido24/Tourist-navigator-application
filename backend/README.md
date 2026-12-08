@@ -5,6 +5,21 @@ The browser uses only the publishable key from
 `frontend/shared/config/supabase.public.js`; never put a service-role key in
 frontend code.
 
+## Account tally
+
+To see accounts privately, open Supabase **SQL Editor**, paste and run
+`database/account-report.sql` after the role migrations. It shows each Auth
+email, linked account types, guide and resort application status, and totals.
+An account can be counted in multiple types. "No linked role" does not prove
+the account is a tourist; guest bookings and accounts without an email are not
+included. The report does not show activity or grant access, and creates no
+table or public API. Only trusted project administrators should run it or
+handle its results.
+
+To test in a disposable migrated Supabase database, replace the marker in
+`database/account-report.test.sql` with the contents of the report and run
+the combined SQL; its fixtures are rolled back.
+
 ## Database setup
 
 Run these scripts in the Supabase SQL Editor in order:

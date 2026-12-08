@@ -146,6 +146,25 @@ test('rejects a booking without terms acceptance before network requests', async
   assert.equal(requestCount, 0);
 });
 
+test('rejects an invalid contact number before network requests', async () => {
+  let requestCount = 0;
+  const handler = await createHandler(async () => {
+    requestCount += 1;
+    return jsonResponse({});
+  });
+  const response = await handler(new Request('https://app.example/book', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...bookingRequest,
+      booking: { ...bookingRequest.booking, contact: 'not a phone' }
+    })
+  }));
+
+  assert.equal(response.status, 400);
+  assert.equal(requestCount, 0);
+});
+
 test('rejects an invalid CAPTCHA without inserting a booking', async () => {
   let requestCount = 0;
   const handler = await createHandler(async (input) => {

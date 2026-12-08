@@ -47,7 +47,7 @@
           <label for="guide-auth-specialty">Specialty</label>
           <input id="guide-auth-specialty" name="specialty" placeholder="Nature trails" required />
           <label for="guide-auth-contact-application">Contact number</label>
-          <input id="guide-auth-contact-application" name="contact" type="tel" required />
+          <input id="guide-auth-contact-application" name="contact" type="tel" inputmode="tel" placeholder="09171234567" pattern="[\d\-\+\(\)\s]{7,20}" autocomplete="tel" required title="Enter a valid phone number (7-20 digits)" />
           <p class="form-help">Your name and contact number may be shared with tourists assigned to you.</p>
           <label for="guide-auth-address">Home address</label>
           <input id="guide-auth-address" name="address" required />
@@ -85,6 +85,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../frontend/shared/config/supabase.public.js"></script>
     <script src="../../frontend/shared/js/state.js"></script>
-    <script src="../../frontend/mobile/js/guide-signup.js"></script>
+    <script src="../../frontend/mobile/features/auth/guide-signup.js"></script>
   </body>
 </html>

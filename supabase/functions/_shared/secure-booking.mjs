@@ -4,6 +4,8 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 
+const PHONE_PATTERN = /^[\d\-\+\(\)\s]{7,20}$/;
+
 const jsonResponse = (body, status) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -52,6 +54,10 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled, allowLegac
     if (typeof input[field] !== 'string' || !input[field].trim() || input[field].length > maxLength) {
       return { error: 'Please check the required booking details.' };
     }
+  }
+
+  if (!PHONE_PATTERN.test(input.contact.trim())) {
+    return { error: 'Please enter a valid phone number.' };
   }
 
   const time = input.time ?? '';

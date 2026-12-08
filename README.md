@@ -21,9 +21,13 @@ backend/
   database/  Supabase SQL migrations
 ```
 
-Portal-specific CSS and JavaScript live under `frontend/web`, `frontend/mobile`,
-and `frontend/desktop`. Each portal loads the shared state module and its own
-portal bundle:
+Feature JavaScript and tests live together under
+`frontend/<platform>/features/<feature>`. Feature-owned styles live there too;
+platform-wide styles and portal entry scripts stay under each platform's
+`css/` and `js/` folders. Reusable styles and browser logic live in
+`frontend/shared`.
+
+Each portal loads the shared state module and its own portal entry script:
 
 - `frontend/web/js/portal.js` contains the tourist map, attractions, booking,
   directions, and Mini Shop experience.
@@ -32,11 +36,13 @@ portal bundle:
 - `frontend/mobile/js/portal.js` contains guide schedules, assigned bookings,
   and visitor lists.
 
-The shared [state.js](frontend/shared/js/state.js) contains only shared storage,
+The shared [state.js](frontend/shared/js/state.js) contains shared storage,
 state updates, and reusable data helpers. The shared CSS entry point is
 [styles.css](frontend/shared/css/styles.css), which contains the foundation
-and layout primitives. Portal component styles live in each portal's
-`css/portal-components.css`.
+and layout primitives. Each portal's `css/portal-components.css` contains
+cross-feature styles; the guide authentication styles live with that feature.
+The root `mobile/` and `desktop/` folders are local export folders for the
+shareable APK and EXE; Git ignores them.
 
 ## Open an app
 
@@ -48,7 +54,10 @@ and layout primitives. Portal component styles live in each portal's
 - [Barangay Admin portal](apps/desktop/barangay-admin.html)
 - [Resort Owner portal](apps/desktop/resort-manager.html)
 
-Open [index.html](index.html) to enter the project from the public web app. It is responsive at phone, tablet, and desktop widths. The root `index.html`, `user.html`, `guide.html`, and `admin.html` remain as redirects so existing bookmarks still work.
+Open [the web landing page](apps/web/index.html) to enter the public web app.
+It is responsive at phone, tablet, and desktop widths. Redirect templates live
+in `scripts/redirects`; the web build publishes them at the original root URLs
+so hosted bookmarks still work.
 
 The tourist, partner, and admin portals do not link to one another. Staff can
 still open their portal's direct browser URL. The Android package includes guide

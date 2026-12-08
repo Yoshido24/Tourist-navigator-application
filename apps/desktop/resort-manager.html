@@ -109,7 +109,7 @@
             <label for="owner-listing-description">Description</label>
             <textarea id="owner-listing-description" name="description" rows="3" maxlength="2000"></textarea>
             <label for="owner-listing-contact">Phone</label>
-            <input id="owner-listing-contact" name="contact" maxlength="60" />
+            <input id="owner-listing-contact" name="contact" type="tel" inputmode="tel" placeholder="09171234567" pattern="[\d\-\+\(\)\s]{7,20}" maxlength="60" title="Enter a valid phone number" />
             <label for="owner-listing-hours">Opening hours</label>
             <input id="owner-listing-hours" name="openingHours" maxlength="200" placeholder="Daily 8am-5pm" />
             <label for="owner-listing-facebook">Facebook page (https link)</label>

@@ -5,6 +5,27 @@ import path from 'node:path';
 import test from 'node:test';
 import { buildNetlifySite } from './build-netlify.mjs';
 
+test('publishes the organized redirect pages at their original website URLs', () => {
+  const outputDirectory = mkdtempSync(path.join(os.tmpdir(), 'navigator-redirects-'));
+  try {
+    for (const file of ['index.html', 'user.html', 'guide.html', 'admin.html']) {
+      assert.equal(existsSync(new URL(`./redirects/${file}`, import.meta.url)), true);
+      assert.equal(existsSync(new URL(`../${file}`, import.meta.url)), false);
+    }
+    buildNetlifySite(outputDirectory);
+    for (const [file, target] of [
+      ['index.html', 'apps/web/index.html'],
+      ['user.html', 'apps/web/user.html'],
+      ['guide.html', 'apps/mobile/guide.html'],
+      ['admin.html', 'apps/desktop/admin.html']
+    ]) {
+      assert.ok(readFileSync(path.join(outputDirectory, file), 'utf8').includes(`url=${target}`));
+    }
+  } finally {
+    rmSync(outputDirectory, { recursive: true, force: true });
+  }
+});
+
 test('builds a self-contained static site without publishing development files', () => {
   const outputDirectory = mkdtempSync(path.join(os.tmpdir(), 'navigator-netlify-'));
   try {

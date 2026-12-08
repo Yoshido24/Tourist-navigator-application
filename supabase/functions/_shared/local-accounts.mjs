@@ -6,6 +6,7 @@ const corsHeaders = {
 
 const SUPER_ADMIN_ROLES = ['admin', 'municipal_super_admin'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^[\d\-\+\(\)\s]{7,20}$/;
 
 const jsonResponse = (body, status) => new Response(JSON.stringify(body), {
   status,
@@ -15,6 +16,7 @@ const fail = (status, error) => ({ status, error });
 
 const isText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const isOptionalText = (value, max) => value === undefined || value === null || (typeof value === 'string' && value.length <= max);
+const isValidPhone = (value) => value === undefined || value === null || (typeof value === 'string' && PHONE_PATTERN.test(value.trim()));
 function validateCredentials(body) {
   if (typeof body.email !== 'string' || body.email.length > 254 || !EMAIL_PATTERN.test(body.email.trim())) {
     return 'Please enter a valid email address.';
@@ -152,11 +154,11 @@ export function createLocalAccountsHandler({ env, fetchImpl = fetch, now = () =>
         typeof body.verificationCode !== 'string' || !/^\d{6}$/.test(body.verificationCode)) {
       return fail(400, 'Enter your email and the six-digit verification code.');
     }
-    if (!isText(body.name, 120) || !isOptionalText(body.contact, 30)) return fail(400, 'Please check your name and contact number.');
+    if (!isText(body.name, 120) || !isOptionalText(body.contact, 30) || !isValidPhone(body.contact)) return fail(400, 'Please check your name and contact number.');
     if (!resort || typeof resort !== 'object' || Array.isArray(resort) ||
         !isText(resort.name, 120) || !isText(resort.barangayId, 100) ||
         !isOptionalText(resort.description, 2000) || !isOptionalText(resort.address, 240) ||
-        !isOptionalText(resort.contact, 30)) {
+        !isOptionalText(resort.contact, 30) || !isValidPhone(resort.contact)) {
       return fail(400, 'Please check the resort details.');
     }
     if (resort.services !== undefined && (!Array.isArray(resort.services) || resort.services.length)) {

@@ -37,7 +37,7 @@
           <label for="owner-name">Your name</label>
           <input id="owner-name" name="name" autocomplete="name" required maxlength="120" />
           <label for="owner-contact">Contact number</label>
-          <input id="owner-contact" name="contact" autocomplete="tel" required maxlength="30" />
+          <input id="owner-contact" name="contact" type="tel" inputmode="tel" placeholder="09171234567" pattern="[\d\-\+\(\)\s]{7,20}" autocomplete="tel" required maxlength="30" title="Enter a valid phone number" />
           <label for="owner-signup-email">Email</label>
           <input id="owner-signup-email" name="email" type="email" autocomplete="email" required maxlength="254" />
           <label for="signup-resort-name">Resort name</label>
