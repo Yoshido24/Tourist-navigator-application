@@ -1,0 +1,265 @@
+/**
+ * Location Pinning Modal Styles
+ */
+
+#booking-location-modal.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+}
+
+#booking-location-modal.modal:not([hidden]) {
+  display: flex;
+}
+
+#booking-location-modal .modal-content {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#booking-location-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+#booking-location-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #333;
+}
+
+#booking-location-modal .modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #999;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+#booking-location-modal .modal-close:hover {
+  background: #f0f0f0;
+  color: #333;
+}
+
+#booking-location-modal .modal-body {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+#booking-location-modal .modal-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  padding: 1.5rem;
+  border-top: 1px solid #eee;
+  flex-shrink: 0;
+  background: #f9f9f9;
+}
+
+#booking-location-modal .location-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+#booking-location-modal .form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+#booking-location-modal .form-group label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #333;
+  font-size: 0.9rem;
+}
+
+#booking-location-modal .form-group input {
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: 'Courier New', monospace;
+  transition: border-color 0.2s;
+}
+
+#booking-location-modal .form-group input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+#booking-location-modal .location-instructions {
+  background: #f0f7ff;
+  padding: 1rem;
+  border-radius: 4px;
+  border-left: 4px solid #007bff;
+  margin: 1rem 0;
+}
+
+#booking-location-modal .location-instructions p {
+  margin: 0 0 0.5rem 0;
+  font-weight: 600;
+  color: #333;
+  font-size: 0.9rem;
+}
+
+#booking-location-modal .location-instructions ul {
+  margin: 0;
+  padding-left: 1.5rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+#booking-location-modal .location-instructions li {
+  margin: 0.25rem 0;
+}
+
+#booking-location-modal .location-info {
+  background: #f9f9f9;
+  padding: 1rem;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+  margin: 1rem 0;
+}
+
+#booking-location-modal .location-info p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #666;
+  font-family: 'Courier New', monospace;
+}
+
+#booking-location-modal #location-status {
+  color: #333;
+  font-weight: 600;
+}
+
+#booking-location-modal .error-message {
+  background: #fee;
+  color: #c33;
+  padding: 0.75rem;
+  border-radius: 4px;
+  border-left: 4px solid #c33;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+
+#booking-location-modal .error-message:empty,
+#booking-location-modal .error-message[hidden] {
+  display: none;
+}
+
+/* Button styling */
+.btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s;
+  display: inline-block;
+}
+
+.btn-primary {
+  background: #007bff;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0056b3;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #545b62;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-info {
+  background: #17a2b8;
+  color: white;
+}
+
+.btn-info:hover {
+  background: #138496;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-danger {
+  background: #dc3545;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c82333;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#booking-location-modal .modal-footer .btn {
+  min-width: 100px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  #booking-location-modal .modal-content {
+    width: 95%;
+  }
+
+  #booking-location-modal .location-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  #booking-location-modal .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  #booking-location-modal .modal-footer .btn {
+    width: 100%;
+  }
+}

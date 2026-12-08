@@ -16,6 +16,10 @@ verify_jwt = false
 [functions.guide-notifications]
 verify_jwt = false
 
+# Booking notification worker authenticates its own private secret.
+[functions.booking-notifications]
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.

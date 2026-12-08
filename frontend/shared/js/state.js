@@ -615,6 +615,56 @@ async function updateState(updater) {
   return savedState;
 }
 
+// Real-time subscription for admin portals to receive live updates
+let realtimeSubscriptions = [];
+
+function subscribeToRealtimeUpdates(onUpdate) {
+  if (!USE_SUPABASE || !supabaseClient) return null;
+  
+  const subscriptions = [];
+  const role = getSessionRole(undefined);
+  
+  // Only authenticated users (admin/guides) should subscribe to changes
+  if (role === 'anon') return null;
+  
+  // Subscribe to bookings table changes
+  const bookingsChannel = supabaseClient
+    .channel('bookings-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async (payload) => {
+      if (typeof onUpdate === 'function') {
+        onUpdate('bookings', payload);
+      }
+    })
+    .subscribe();
+  
+  subscriptions.push(bookingsChannel);
+  
+  // Subscribe to guides table changes
+  const guidesChannel = supabaseClient
+    .channel('guides-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'guides' }, async (payload) => {
+      if (typeof onUpdate === 'function') {
+        onUpdate('guides', payload);
+      }
+    })
+    .subscribe();
+  
+  subscriptions.push(guidesChannel);
+  
+  realtimeSubscriptions = subscriptions;
+  return () => {
+    subscriptions.forEach((sub) => supabaseClient.removeChannel(sub));
+    realtimeSubscriptions = [];
+  };
+}
+
+function unsubscribeFromRealtimeUpdates() {
+  if (realtimeSubscriptions.length && supabaseClient) {
+    realtimeSubscriptions.forEach((sub) => supabaseClient.removeChannel(sub));
+    realtimeSubscriptions = [];
+  }
+}
+
 // Booking payload creation shared by the tourist booking flow
 function createBookingFromForm(form) {
   const formData = new FormData(form);

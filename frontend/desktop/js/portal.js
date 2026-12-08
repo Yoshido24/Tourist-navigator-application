@@ -336,6 +336,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   appState = await loadState();
   await renderApp(appState);
 
+  // Subscribe to real-time updates instead of only on visibility change
+  subscribeToRealtimeUpdates((table, payload) => {
+    if (['bookings', 'guides'].includes(table)) {
+      loadState().then(async (state) => {
+        appState = state;
+        await renderApp(state);
+      }).catch((error) => console.error('Failed to refresh on real-time update:', error));
+    }
+  });
+  
   let refreshTimer = null;
   const refreshWhenVisible = () => {
     if (document.hidden || refreshTimer) return;

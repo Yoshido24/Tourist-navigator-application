@@ -274,10 +274,11 @@
         <p><strong>Contact:</strong> ${escapeHtml(booking.contact || 'Not provided')}</p>
         <p><strong>Status:</strong> ${escapeHtml(booking.status || 'Pending')}</p>
         <p><strong>Guide:</strong> ${escapeHtml(booking.assignedGuide || 'Not assigned')}</p>
+        <p><strong>Location:</strong> ${BookingLocationPinner.getLocationDisplay(booking)}</p>
         ${booking.status === 'Pending' ? `
           <div class="attraction-management-actions">
             <button class="btn btn-primary" type="button" data-booking-decision="Approved" data-booking-id="${escapeHtml(booking.id)}">Approve</button>
-            <button class="btn btn-secondary" type="button" data-booking-decision="Rejected" data-booking-id="${escapeHtml(booking.id)}">Decline</button>
+            <button class="btn btn-secondary" type="button" data-booking-reject data-booking-id="${escapeHtml(booking.id)}">Decline with reason</button>
           </div>` : ''}
         ${['Approved', 'Assigned'].includes(booking.status) ? `
           <label for="guide-${escapeHtml(booking.id)}">Assign guide</label>
@@ -286,19 +287,59 @@
             ${guides.filter((guide) => guide.barangay_id === booking.barangay_id).map((guide) => `<option value="${escapeHtml(guide.id)}" ${booking.guide_id === guide.id ? 'selected' : ''}>${escapeHtml(guide.name)} — ${escapeHtml(guide.specialty || 'Guide')}</option>`).join('')}
           </select>
           <button class="btn btn-secondary" type="button" data-save-guide="${escapeHtml(booking.id)}">Save guide assignment</button>` : ''}
+        <button class="btn btn-info" type="button" data-pin-location="${escapeHtml(booking.id)}" style="margin-top: 0.5rem;">📍 Pin Location on Map</button>
         <p data-booking-error="${escapeHtml(booking.id)}" class="success-message error-message" role="alert" hidden></p>
       </article>
     `).join('');
 
     list.querySelectorAll('[data-booking-decision]').forEach((button) => {
       button.addEventListener('click', async () => {
-        const { error } = await supabaseClient.from('bookings')
+        const bookingId = button.dataset.bookingId;
+        const booking = bookings.find((item) => item.id === bookingId);
+        const { error: updateError } = await supabaseClient.from('bookings')
           .update({ status: button.dataset.bookingDecision })
-          .eq('id', button.dataset.bookingId);
-        if (error) return showError(list.querySelector(`[data-booking-error="${CSS.escape(button.dataset.bookingId)}"]`), error);
+          .eq('id', bookingId);
+        if (updateError) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), updateError);
+        
+        // Create notification for tourist
+        const { error: notifError } = await supabaseClient.from('booking_notifications')
+          .insert({
+            booking_id: bookingId,
+            tourist_email: booking.email || booking.tourist_email || booking.contact,
+            notification_type: 'approved'
+          });
+        if (notifError) console.error('Failed to create notification:', notifError);
+        
         await loadDashboard();
       });
     });
+
+    list.querySelectorAll('[data-booking-reject]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const bookingId = button.dataset.bookingId;
+        const reason = window.prompt('Enter reason for declining this booking:', 'No available guide');
+        if (reason === null) return;
+        
+        const booking = bookings.find((item) => item.id === bookingId);
+        const { error: updateError } = await supabaseClient.from('bookings')
+          .update({ status: 'Rejected' })
+          .eq('id', bookingId);
+        if (updateError) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), updateError);
+        
+        // Create rejection notification for tourist
+        const { error: notifError } = await supabaseClient.from('booking_notifications')
+          .insert({
+            booking_id: bookingId,
+            tourist_email: booking.email || booking.tourist_email || booking.contact,
+            notification_type: 'rejected',
+            rejection_reason: reason || 'Your booking has been declined.'
+          });
+        if (notifError) console.error('Failed to create notification:', notifError);
+        
+        await loadDashboard();
+      });
+    });
+
     list.querySelectorAll('[data-save-guide]').forEach((button) => {
       button.addEventListener('click', async () => {
         const bookingId = button.dataset.saveGuide;
@@ -311,7 +352,32 @@
           .eq('id', bookingId).eq('status', booking.status).select('id').maybeSingle();
         if (error) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), error);
         if (!data) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), new Error('This booking changed. Refresh and try again.'));
+        
+        // Create notification for tourist when guide is assigned
+        if (guide) {
+          const { error: notifError } = await supabaseClient.from('booking_notifications')
+            .insert({
+              booking_id: bookingId,
+              tourist_email: booking.email || booking.tourist_email || booking.contact,
+              notification_type: 'assigned',
+              guide_name: guide.name,
+              guide_contact: guide.contact
+            });
+          if (notifError) console.error('Failed to create notification:', notifError);
+        }
+        
         await loadDashboard();
+      });
+    });
+
+    // Location pinning event listeners
+    list.querySelectorAll('[data-pin-location]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const bookingId = button.dataset.pinLocation;
+        const booking = bookings.find((item) => item.id === bookingId);
+        if (booking && bookingLocationPinner) {
+          await bookingLocationPinner.open(booking);
+        }
       });
     });
   }
@@ -386,7 +452,16 @@
         }
       });
     }
+    
+    // Subscribe to real-time updates
+    subscribeToRealtimeUpdates((table, payload) => {
+      if (table === 'bookings') {
+        loadDashboard().catch((error) => console.error('Failed to refresh dashboard on booking update:', error));
+      }
+    });
+    
     signOutButton.addEventListener('click', async () => {
+      unsubscribeFromRealtimeUpdates();
       const { error } = await supabaseClient.auth.signOut();
       if (error) return showError(accessMessage, error);
       window.location.reload();
