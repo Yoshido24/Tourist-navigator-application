@@ -225,6 +225,11 @@
               <label for="time">Preferred start time</label>
               <input id="time" type="time" name="time" />
 
+              <label for="guide">Select a guide (optional)</label>
+              <select id="guide" name="guide">
+                <option value="">No specific guide requested</option>
+              </select>
+
               <label for="notes">Notes</label>
               <textarea id="notes" name="notes" rows="3" placeholder="Tell us what you want to experience."></textarea>
 
@@ -244,6 +249,19 @@
             </form>
             <button class="btn btn-secondary" type="button" data-user-tab-target="user-directions">View ways to get there</button>
           </div>
+        </div>
+
+        <div id="user-booking-export" class="booking-export-controls" aria-label="Export your booking history" hidden>
+          <details>
+            <summary>Export booking history (for documentation)</summary>
+            <div class="export-controls">
+              <label for="user-booking-export-month">Select month</label>
+              <input id="user-booking-export-month" type="month" data-export-month />
+              <button class="btn btn-primary" type="button" data-export-csv>Download as CSV</button>
+              <button class="btn btn-secondary" type="button" data-export-print>Print as PDF</button>
+              <p class="success-message" data-export-message role="status" hidden></p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -294,6 +312,7 @@
     ></script>
     <script src="../../frontend/shared/config/supabase.public.js"></script>
     <script src="../../frontend/shared/js/state.js"></script>
+    <script src="../../frontend/shared/js/booking-export.js"></script>
     <script src="../../frontend/web/features/attractions/attractions.js"></script>
     <script src="../../frontend/web/features/booking/booking.js"></script>
     <script src="../../frontend/web/features/resorts/resorts.js"></script>

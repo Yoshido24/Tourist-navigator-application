@@ -104,20 +104,26 @@ function bookingHistoryPrintHtml(rows, month) {
 </html>`;
 }
 
-async function loadBookingHistoryForMonth(month, client = supabaseClient) {
+async function loadBookingHistoryForMonth(month, client = supabaseClient, isTourist = false) {
   if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     throw new Error('Choose a valid booking month.');
   }
   if (!client) throw new Error('Connect this portal to Supabase before exporting.');
-  const { data, error } = await client.rpc('export_bookings_for_month', {
+  const functionName = isTourist ? 'export_tourist_bookings_for_month' : 'export_bookings_for_month';
+  const { data, error } = await client.rpc(functionName, {
     p_month: `${month}-01`
   });
-  if (error) throw error;
+  if (error) {
+    if (isTourist && error.code === 'PGRST204') {
+      return [];
+    }
+    throw error;
+  }
   return Array.isArray(data) ? data : [];
 }
 
-async function downloadBookingHistoryCsv(month, browserWindow = window) {
-  const rows = await loadBookingHistoryForMonth(month);
+async function downloadBookingHistoryCsv(month, browserWindow = window, isTourist = false) {
+  const rows = await loadBookingHistoryForMonth(month, undefined, isTourist);
   if (!rows.length) throw new Error('There are no bookings in the selected month.');
   const blob = new Blob([bookingHistoryCsv(rows)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -131,12 +137,12 @@ async function downloadBookingHistoryCsv(month, browserWindow = window) {
   URL.revokeObjectURL(url);
 }
 
-async function printBookingHistory(month, browserWindow = window) {
+async function printBookingHistory(month, browserWindow = window, isTourist = false) {
   const popup = browserWindow.open('', '_blank');
   if (!popup) throw new Error('Allow pop-ups for this site, then try printing again.');
   try {
     popup.opener = null;
-    const rows = await loadBookingHistoryForMonth(month);
+    const rows = await loadBookingHistoryForMonth(month, undefined, isTourist);
     if (!rows.length) {
       popup.close();
       throw new Error('There are no bookings in the selected month.');
@@ -152,7 +158,7 @@ async function printBookingHistory(month, browserWindow = window) {
   }
 }
 
-function setupBookingHistoryExport({ containerId }) {
+function setupBookingHistoryExport({ containerId, isTourist = false }) {
   const container = document.getElementById(containerId);
   if (!container || container.dataset.exportReady === 'true') return;
   container.dataset.exportReady = 'true';
@@ -170,7 +176,7 @@ function setupBookingHistoryExport({ containerId }) {
     printButton.disabled = true;
     message.hidden = true;
     try {
-      await action(month.value);
+      await action(month.value, undefined, isTourist);
     } catch (error) {
       message.textContent = error?.message || String(error);
       message.classList.toggle('error-message', true);

@@ -624,6 +624,7 @@ function createBookingFromForm(form) {
     throw new Error('At least one published attraction is required before creating a booking.');
   }
 
+  const guideId = formData.get('guide') || '';
   return {
     id: `booking-${Date.now()}`,
     attractionId: attraction.id,
@@ -636,6 +637,7 @@ function createBookingFromForm(form) {
     date: formData.get('date') || new Date().toISOString().slice(0, 10),
     time: formData.get('time') || '',
     notes: formData.get('notes') || '',
-    status: 'Pending'
+    status: 'Pending',
+    ...(guideId ? { guideId } : {})
   };
 }

@@ -1,0 +1,157 @@
+/* User cache UI styles - cached email suggestions and login enhancements */
+
+[data-cached-suggestions] {
+  position: relative;
+  display: block;
+}
+
+.cache-suggestions-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.cache-suggestions-list[hidden] {
+  display: none;
+}
+
+.cache-email-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  background: white;
+  border: none;
+  border-bottom: 1px solid #f0f0f0;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.cache-email-suggestion:last-child {
+  border-bottom: none;
+}
+
+.cache-email-suggestion:hover,
+.cache-email-suggestion:focus {
+  background-color: #f9f9f9;
+  outline: none;
+}
+
+.cache-email-suggestion:focus-visible {
+  outline: 2px solid var(--accent-color, #0066cc);
+  outline-offset: -2px;
+}
+
+.suggestion-email {
+  font-weight: 500;
+  color: #333;
+  flex-grow: 1;
+}
+
+.suggestion-label {
+  display: inline-block;
+  font-size: 12px;
+  color: #666;
+  background-color: #f0f0f0;
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-left: 12px;
+  white-space: nowrap;
+}
+
+/* Cached user badge for login forms */
+.cached-user-indicator {
+  display: inline-block;
+  font-size: 12px;
+  color: #666;
+  background-color: #f0f0f0;
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-left: 8px;
+}
+
+/* Quick login button for cached users */
+.btn-quick-login {
+  display: inline-block;
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+  background-color: var(--accent-color, #0066cc);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-quick-login:hover {
+  background-color: var(--accent-color-dark, #0052a3);
+}
+
+.btn-quick-login:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Clear cache button */
+.btn-clear-cache {
+  display: inline-block;
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  background-color: transparent;
+  color: #d32f2f;
+  border: 1px solid #d32f2f;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-clear-cache:hover {
+  background-color: rgba(211, 47, 47, 0.1);
+}
+
+/* Info message for cached login */
+.cached-login-info {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 16px;
+  background-color: #e3f2fd;
+  border-left: 4px solid #2196f3;
+  border-radius: 2px;
+  color: #1565c0;
+  font-size: 14px;
+}
+
+.cached-login-info-icon {
+  margin-right: 12px;
+  font-size: 18px;
+}
+
+.cached-login-info-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: #1565c0;
+  cursor: pointer;
+  font-size: 20px;
+  padding: 0;
+  line-height: 1;
+}
+
+.cached-login-info-close:hover {
+  opacity: 0.7;
+}

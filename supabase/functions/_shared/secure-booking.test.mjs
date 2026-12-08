@@ -506,3 +506,41 @@ test('rejects bad stay dates and guest counts before any external request', asyn
     assert.equal(backend.calls.length, 0, JSON.stringify(override));
   }
 });
+
+test('stores guide_id when a tourist requests a specific guide', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl);
+  const withGuide = {
+    ...bookingRequest,
+    booking: {
+      ...bookingRequest.booking,
+      guideId: 'guide-123'
+    }
+  };
+  const response = await handler(post(withGuide));
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  
+  const bookingCall = backend.calls.find(({ url }) => url.pathname.endsWith('/rest/v1/bookings'));
+  assert.ok(bookingCall, 'should have made a booking request');
+  const inserted = JSON.parse(bookingCall.init.body);
+  assert.equal(inserted.guide_id, 'guide-123');
+  assert.equal('guideId' in inserted, false, 'guideId should not be in the booking');
+});
+
+test('stores user_id from verified email when available', async () => {
+  const backend = bookingBackend();
+  const handler = await createHandler(backend.fetchImpl);
+  const response = await handler(post(bookingRequest));
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  
+  const bookingCall = backend.calls.find(({ url }) => url.pathname.endsWith('/rest/v1/bookings'));
+  assert.ok(bookingCall, 'should have made a booking request');
+  const inserted = JSON.parse(bookingCall.init.body);
+  assert.equal(inserted.user_id, 'tourist-id');
+});

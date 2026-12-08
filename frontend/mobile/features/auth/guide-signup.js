@@ -3,9 +3,22 @@ function setupGuideSignupForm() {
   if (!applicationForm) return;
   const message = document.getElementById('guide-auth-application-message');
   const existingUser = document.getElementById('guide-existing-user');
+  const barangaySelect = document.getElementById('guide-auth-barangay');
   const emailEnabled = typeof GUIDE_NOTIFICATION_ENABLED !== 'undefined' && GUIDE_NOTIFICATION_ENABLED === true;
   document.getElementById('guide-existing-user-option').hidden = !emailEnabled;
   existingUser.disabled = !emailEnabled;
+  
+  // Populate barangays
+  if (barangaySelect && appState?.barangays) {
+    const barangays = Array.isArray(appState.barangays) ? appState.barangays : [];
+    barangays.forEach((barangay) => {
+      const option = document.createElement('option');
+      option.value = barangay.id;
+      option.textContent = barangay.name || barangay.id;
+      barangaySelect.appendChild(option);
+    });
+  }
+  
   const emailField = document.getElementById('guide-auth-email');
   const codeField = document.getElementById('guide-existing-code');
   const sendCodeButton = document.getElementById('guide-send-code');
@@ -57,6 +70,10 @@ function setupGuideSignupForm() {
       showMessage('You must accept the Terms, Privacy Notice and Guide Code of Conduct.', true);
       return;
     }
+    if (!data.get('barangay')) {
+      showMessage('Please select a barangay to serve.', true);
+      return;
+    }
     if (!supabaseClient) {
       showMessage('The service is not configured. Please contact the Tourism Office.', true);
       return;
@@ -68,7 +85,7 @@ function setupGuideSignupForm() {
         showMessage('Request an email code and enter all six digits.', true);
         return;
       }
-      const fields = ['name', 'specialty', 'contact', 'address', 'idNumber', 'experience', 'availability', 'interviewDate', 'interviewTime'];
+      const fields = ['name', 'specialty', 'contact', 'address', 'idNumber', 'experience', 'availability', 'barangay', 'interviewDate', 'interviewTime'];
       submitButton.disabled = true;
       try {
         const { data: result, error } = await supabaseClient.functions.invoke('local-accounts', {

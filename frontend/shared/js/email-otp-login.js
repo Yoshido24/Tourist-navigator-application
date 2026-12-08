@@ -99,6 +99,12 @@ function setupEmailOtpLogin({
         setEmailOtpMessage(message, 'The code was verified, but no login session was created. Try again.', true);
         return;
       }
+      
+      // Cache the session for future logins
+      if (window.userCache) {
+        window.userCache.cacheSession(challengeEmail, data.session, data.user);
+      }
+      
       await onVerified(data.session);
     } catch (error) {
       setEmailOtpMessage(message, error?.message || String(error), true);

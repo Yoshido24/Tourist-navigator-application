@@ -6,6 +6,7 @@
     <title>Guide Log In | Montalban Navigator</title>
     <link rel="stylesheet" href="../../frontend/mobile/css/portal.css" />
     <link rel="stylesheet" href="../../frontend/shared/css/app-activity.css" />
+    <link rel="stylesheet" href="../../frontend/shared/css/user-cache.css" />
   </head>
   <body class="partner-guide-auth" data-auth-portal="guide">
     <script src="../../frontend/shared/js/app-activity.js"></script>
@@ -24,13 +25,21 @@
           <p class="hero-text">Enter your email, then verify the six-digit code we send. Admin must approve your application first.</p>
         </div>
         <div class="hero-card">
+          <div id="cached-login-info" class="cached-login-info" hidden>
+            <span class="cached-login-info-icon">ℹ️</span>
+            <span>Your account is cached. Skip verification by selecting your email below.</span>
+            <button type="button" class="cached-login-info-close" aria-label="Close info">×</button>
+          </div>
           <div class="section-heading compact-heading">
             <p class="eyebrow">Log in</p>
             <h2>Guide credentials</h2>
           </div>
           <form id="guide-auth-login-form" class="booking-form">
             <label for="guide-auth-email">Email address</label>
-            <input id="guide-auth-email" type="email" autocomplete="username" required />
+            <div data-cached-suggestions>
+              <input id="guide-auth-email" type="email" autocomplete="username" required />
+              <div id="cached-emails-suggestions" class="cache-suggestions-list" hidden></div>
+            </div>
             <div id="guide-auth-otp-group" hidden>
               <label for="guide-auth-code">Six-digit verification code</label>
               <input id="guide-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" />
@@ -47,6 +56,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../frontend/shared/config/supabase.public.js"></script>
     <script src="../../frontend/shared/js/state.js"></script>
+    <script src="../../frontend/shared/js/user-cache.js"></script>
+    <script src="../../frontend/shared/js/auto-login.js"></script>
     <script src="../../frontend/shared/js/email-otp-login.js"></script>
     <script src="../../frontend/mobile/features/auth/guide-login.js"></script>
   </body>

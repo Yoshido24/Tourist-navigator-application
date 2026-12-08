@@ -140,7 +140,8 @@ function normalizeBookingRequest(body, now, createId, captchaEnabled, allowLegac
       time,
       notes: notes.trim(),
       status: 'Pending',
-      terms_accepted_at: now().toISOString()
+      terms_accepted_at: now().toISOString(),
+      ...(input.guideId ? { guideId: input.guideId.trim() } : {})
     }
   };
 }
@@ -257,6 +258,7 @@ export function createSecureBookingHandler({
       }
 
       let verifiedEmail;
+      let verifiedUserId;
       if (normalized.email) {
         if (!env.SUPABASE_ANON_KEY) {
           console.error('Booking function is missing the Supabase anon key.');
@@ -284,14 +286,17 @@ export function createSecureBookingHandler({
           return jsonResponse({ ok: false, error: 'The verified email does not match your booking.' }, 400);
         }
         verifiedEmail = user.email.trim().toLowerCase();
+        verifiedUserId = user.id;
       }
 
       const booking = {
         ...normalized.booking,
         ...(verifiedEmail ? { tourist_email: verifiedEmail } : {}),
+        ...(verifiedUserId ? { user_id: verifiedUserId } : {}),
         attractionName: destination.name,
         target_id: destination.id,
         barangay_id: destination.barangay_id ?? null,
+        ...(normalized.booking.guideId ? { guide_id: normalized.booking.guideId } : {}),
         ...(isResort ? {
           resort_id: destination.id,
           resort_owner_id: destination.owner_id,
@@ -301,6 +306,7 @@ export function createSecureBookingHandler({
           service_pricing_unit: service.pricingUnit
         } : {})
       };
+      delete booking.guideId;
       const bookingUrl = new URL(`${supabaseUrl}/rest/v1/bookings`);
       bookingUrl.searchParams.set('select', '*');
       const bookingResponse = await fetchImpl(bookingUrl, {

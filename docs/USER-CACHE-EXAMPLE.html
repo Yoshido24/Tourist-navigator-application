@@ -1,0 +1,279 @@
+<!-- Example: User cache implementation for a login page -->
+<!-- This demonstrates how to integrate user caching into your authentication flow -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login with Caching Example</title>
+  <link rel="stylesheet" href="../../frontend/shared/css/user-cache.css" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 400px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    
+    .login-card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 30px;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: #333;
+    }
+    
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #0066cc;
+      box-shadow: 0 0 0 3px rgba(0,102,204,0.1);
+    }
+    
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #0066cc;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    
+    button:hover {
+      background: #0052a3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    .help-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+      text-align: center;
+    }
+    
+    .cache-info {
+      margin-top: 20px;
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <h1>Sign In</h1>
+    
+    <!-- Cached login info banner -->
+    <div id="cached-info" class="cached-login-info" hidden>
+      <span class="cached-login-info-icon">ℹ️</span>
+      <span>Your account is cached. Select your email to skip verification.</span>
+      <button type="button" class="cached-login-info-close" aria-label="Close">×</button>
+    </div>
+    
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <div data-cached-suggestions>
+          <input 
+            id="email" 
+            type="email" 
+            required 
+            placeholder="Enter your email"
+            autocomplete="username" 
+          />
+          <div id="cached-suggestions" class="cache-suggestions-list" hidden></div>
+        </div>
+      </div>
+      
+      <!-- OTP input - hidden initially -->
+      <div id="otp-group" hidden>
+        <div class="form-group">
+          <label for="code">Verification Code</label>
+          <input 
+            id="code" 
+            type="text" 
+            inputmode="numeric" 
+            pattern="[0-9]{6}" 
+            maxlength="6"
+            placeholder="000000"
+            autocomplete="one-time-code"
+          />
+          <div class="help-text">Check your email for a 6-digit code</div>
+        </div>
+        <button type="button" id="change-email" class="btn-secondary">Use different email</button>
+      </div>
+      
+      <button id="submit-btn" type="submit">Send verification code</button>
+      <p id="message" hidden style="margin-top: 10px; padding: 10px; border-radius: 4px;"></p>
+    </form>
+    
+    <div class="cache-info">
+      <strong>💡 Tip:</strong> Your login will be remembered for 30 days. 
+      You can clear cached logins anytime from your account settings.
+    </div>
+  </div>
+
+  <!-- Scripts - Load in order -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../frontend/shared/config/supabase.public.js"></script>
+  <script src="../../frontend/shared/js/user-cache.js"></script>
+  <script src="../../frontend/shared/js/auto-login.js"></script>
+  <script src="../../frontend/shared/js/email-otp-login.js"></script>
+  
+  <script>
+    // Example implementation
+    const emailInput = document.getElementById('email');
+    const submitBtn = document.getElementById('submit-btn');
+    const message = document.getElementById('message');
+    const otpGroup = document.getElementById('otp-group');
+    const codeInput = document.getElementById('code');
+    const changeEmailBtn = document.getElementById('change-email');
+    const cachedInfo = document.getElementById('cached-info');
+    const cachedSuggestions = document.getElementById('cached-suggestions');
+    
+    // Show cached login info if cache exists
+    if (window.userCache) {
+      const cachedEmails = window.userCache.getCachedEmails();
+      cachedInfo.hidden = cachedEmails.length === 0;
+      
+      cachedInfo.querySelector('.cached-login-info-close').addEventListener('click', () => {
+        cachedInfo.hidden = true;
+      });
+    }
+    
+    // Setup cached email suggestions
+    if (window.UserCache) {
+      window.UserCache.setupCachedEmailSuggestions(
+        emailInput,
+        cachedSuggestions,
+        async (email) => {
+          // User selected a cached email
+          await attemptCachedLogin(email);
+        }
+      );
+    }
+    
+    // Attempt to auto-login with cached session
+    async function attemptCachedLogin(email) {
+      if (!window.AutoLogin || !supabaseClient) return;
+      
+      try {
+        submitBtn.disabled = true;
+        const session = await window.AutoLogin.attemptCachedAutoLogin(supabaseClient, email);
+        
+        if (session) {
+          showMessage('✓ Welcome back! Logging in...', false);
+          // Redirect to dashboard after a brief delay
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 500);
+          return;
+        }
+        
+        // No cached session, proceed with OTP
+        emailInput.value = email;
+        emailInput.dispatchEvent(new Event('input'));
+      } catch (error) {
+        console.error('Auto-login failed:', error);
+        showMessage('Login failed. Please try again.', true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+    
+    // Show/hide message
+    function showMessage(text, isError) {
+      message.textContent = text;
+      message.className = isError ? 'error-message' : 'success-message';
+      message.hidden = false;
+    }
+    
+    // Setup email OTP login flow
+    if (window.EmailOtpLogin && supabaseClient) {
+      window.EmailOtpLogin.setup({
+        client: supabaseClient,
+        form: document.getElementById('login-form'),
+        emailInput,
+        codeGroup: otpGroup,
+        codeInput,
+        submitButton: submitBtn,
+        resetButton: changeEmailBtn,
+        message,
+        onVerified: async (session) => {
+          const email = emailInput.value.trim().toLowerCase();
+          
+          // Perform any additional validation here
+          // For example, check if user has required permissions
+          
+          showMessage('✓ Login successful! Redirecting...', false);
+          
+          // Redirect to dashboard
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 500);
+        }
+      });
+    }
+    
+    // Add logout functionality example
+    function setupLogout() {
+      const logoutBtn = document.getElementById('logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+          if (window.AutoLogin && supabaseClient) {
+            const email = supabaseClient.auth.user()?.email;
+            await window.AutoLogin.logoutAndClear(supabaseClient, email, false);
+            window.location.href = 'login.html';
+          }
+        });
+      }
+      
+      // Clear all cache button
+      const clearCacheBtn = document.getElementById('clear-cache-btn');
+      if (clearCacheBtn) {
+        clearCacheBtn.addEventListener('click', () => {
+          if (window.userCache) {
+            window.userCache.clearAll();
+            alert('All cached sessions have been cleared.');
+          }
+        });
+      }
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      setupLogout();
+    });
+  </script>
+</body>
+</html>

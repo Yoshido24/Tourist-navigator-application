@@ -62,7 +62,31 @@
     const codeField = document.getElementById('booking-code');
     const sendCodeButton = document.getElementById('booking-send-code');
     const codeStatus = document.getElementById('booking-code-status');
+    const guideSelect = document.getElementById('guide');
     let challengedEmail = '';
+    
+    // Populate guides dropdown
+    if (guideSelect && state?.guides) {
+      const guides = Array.isArray(state.guides) ? state.guides : [];
+      guides.forEach((guide) => {
+        const option = document.createElement('option');
+        option.value = guide.id;
+        option.textContent = guide.name || `Guide (${guide.id})`;
+        guideSelect.appendChild(option);
+      });
+    }
+    
+    // Setup booking export
+    const exportContainer = document.getElementById('user-booking-export');
+    if (exportContainer) {
+      try {
+        window.BookingHistoryExport?.setup?.({ containerId: 'user-booking-export', isTourist: true });
+        exportContainer.hidden = false;
+      } catch (error) {
+        console.warn('Booking export not available:', error);
+      }
+    }
+    
     const resetCode = () => {
       challengedEmail = '';
       codeField.value = '';

@@ -23,7 +23,9 @@ test('requires CAPTCHA for tourist attraction bookings', async () => {
     'booking-email-verification': { hidden: true, disabled: true },
     'booking-captcha': {},
     'booking-error': { hidden: true },
-    'booking-success': { hidden: true }
+    'booking-success': { hidden: true },
+    'guide': { appendChild() {} },
+    'user-booking-export': { hidden: false }
   };
   const window = {
     grecaptcha: {
@@ -42,7 +44,7 @@ test('requires CAPTCHA for tourist attraction bookings', async () => {
       createElement: () => ({}),
       head: { appendChild() { window.onRecaptchaLoaded(); } }
     },
-    appState: { attractions: [{ id: 'a1', barangay_id: 'b1' }] },
+    appState: { attractions: [{ id: 'a1', barangay_id: 'b1' }], guides: [{ id: 'g1', name: 'Guide One' }] },
     createBookingFromForm: () => ({ attractionId: 'a1' }),
     supabaseClient: {
       auth: { signInWithOtp: async () => ({ error: null }) },
@@ -123,7 +125,7 @@ test('requires a fresh email code before submitting and clears it if the address
     window: {},
     GUIDE_NOTIFICATION_ENABLED: true,
     document: { getElementById: (id) => elements[id] || null },
-    appState: { attractions: [{ id: 'a1', barangay_id: 'b1' }] },
+    appState: { attractions: [{ id: 'a1', barangay_id: 'b1' }], guides: [] },
     createBookingFromForm: () => ({ attractionId: 'a1' }),
     supabaseClient: {
       auth: { signInWithOtp: async ({ email: address }) => { sentEmail = address; return { error: null }; } },
