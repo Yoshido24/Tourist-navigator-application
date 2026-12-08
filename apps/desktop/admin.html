@@ -45,6 +45,7 @@
           <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-owners">Resort owners</button>
           <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-attraction-reviews">Attraction approvals</button>
           <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-product-reviews">Product approvals</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-guide-assignments">Guide assignments</button>
           <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-attraction-areas">Attraction assignments</button>
           <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-resort-reviews">Resort reviews</button>
         </details>
@@ -452,6 +453,11 @@
         <div id="local-product-reviews" data-local-admin-panel hidden>
         <h3>Shop products awaiting municipal approval</h3>
         <div id="municipal-shop-proposals" class="dashboard-grid"></div>
+        </div>
+        <div id="local-guide-assignments" data-local-admin-panel hidden>
+        <h3>Assign guides to barangays</h3>
+        <p>Select a barangay for each approved guide to make them available for booking assignments.</p>
+        <div id="municipal-guide-assignments" class="dashboard-grid"></div>
         </div>
         <div id="local-attraction-areas" data-local-admin-panel hidden>
         <h3>Assign existing attractions to barangays</h3>

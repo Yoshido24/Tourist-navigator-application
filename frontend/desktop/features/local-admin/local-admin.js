@@ -16,15 +16,16 @@
   }
 
   async function loadReviews() {
-    const [barangaysResult, applicationsResult, submissionsResult, attractionProposals, shopProposals, attractionsResult] = await Promise.all([
+    const [barangaysResult, applicationsResult, submissionsResult, attractionProposals, shopProposals, attractionsResult, guidesResult] = await Promise.all([
       supabaseClient.from('barangays').select('id,name').order('name'),
       supabaseClient.from('resort_manager_applications').select('id,email,name,contact,resort,created_at').eq('status', 'Pending').order('created_at'),
       supabaseClient.from('resort_submissions').select('*').eq('status', 'Pending').order('created_at'),
       supabaseClient.from('attraction_submissions').select('*').eq('status', 'Pending').order('created_at'),
       supabaseClient.from('shop_submissions').select('*').eq('status', 'Pending').order('created_at'),
-      supabaseClient.from('attractions').select('id,name,barangay_id').order('name')
+      supabaseClient.from('attractions').select('id,name,barangay_id').order('name'),
+      supabaseClient.from('guides').select('id,name,specialty,barangay_id,status').eq('status', 'Approved').order('name')
     ]);
-    for (const result of [barangaysResult, applicationsResult, submissionsResult, attractionProposals, shopProposals, attractionsResult]) {
+    for (const result of [barangaysResult, applicationsResult, submissionsResult, attractionProposals, shopProposals, attractionsResult, guidesResult]) {
       if (result.error) throw result.error;
     }
     renderBarangayOptions(barangaysResult.data);
@@ -33,6 +34,7 @@
     renderProposals('attraction', attractionProposals.data, barangaysResult.data);
     renderProposals('shop', shopProposals.data, barangaysResult.data);
     renderAttractionAreas(attractionsResult.data, barangaysResult.data);
+    renderGuideAssignments(guidesResult.data, barangaysResult.data);
   }
 
   function renderProposals(type, submissions, barangays) {
@@ -101,6 +103,32 @@
           .update({ barangay_id: area || null }).eq('id', id).select('id').maybeSingle();
         if (error || !data) return showMessage(error?.message || 'Attraction was not updated.', true);
         showMessage('Attraction barangay saved.');
+        try { await loadReviews(); } catch (loadError) { showMessage(loadError.message, true); }
+      });
+    });
+  }
+
+  function renderGuideAssignments(guides, barangays) {
+    const list = document.getElementById('municipal-guide-assignments');
+    if (!list) return;
+    list.innerHTML = guides.map((item) => `<article class="dashboard-card">
+      <h4>${escapeHtml(item.name)}</h4>
+      <p><strong>Specialty:</strong> ${escapeHtml(item.specialty || 'General Guide')}</p>
+      <label for="guide-barangay-${escapeHtml(item.id)}">Assign to barangay</label>
+      <select id="guide-barangay-${escapeHtml(item.id)}" data-guide-barangay-select="${escapeHtml(item.id)}">
+        <option value="">Unassigned</option>
+        ${barangays.map((area) => `<option value="${escapeHtml(area.id)}" ${area.id === item.barangay_id ? 'selected' : ''}>${escapeHtml(area.name)}</option>`).join('')}
+      </select>
+      <button class="btn btn-secondary" type="button" data-save-guide-barangay="${escapeHtml(item.id)}">Save assignment</button>
+    </article>`).join('') || '<p class="empty-state">No approved guides yet.</p>';
+    list.querySelectorAll('[data-save-guide-barangay]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const id = button.dataset.saveGuideBarangay;
+        const barangayId = list.querySelector(`[data-guide-barangay-select="${CSS.escape(id)}"]`).value;
+        const { data, error } = await supabaseClient.from('guides')
+          .update({ barangay_id: barangayId || null }).eq('id', id).select('id').maybeSingle();
+        if (error || !data) return showMessage(error?.message || 'Guide assignment was not updated.', true);
+        showMessage('Guide assignment saved.');
         try { await loadReviews(); } catch (loadError) { showMessage(loadError.message, true); }
       });
     });
