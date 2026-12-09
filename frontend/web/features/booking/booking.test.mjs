@@ -3,6 +3,12 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 
+test('tourist booking page does not display booking-history export controls', () => {
+  const html = readFileSync(new URL('../../../../apps/web/user.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /id="user-booking-export"/);
+  assert.doesNotMatch(html, /frontend\/shared\/js\/booking-export\.js/);
+});
+
 test('requires CAPTCHA for tourist attraction bookings', async () => {
   let submit;
   let requestBody;
@@ -24,8 +30,7 @@ test('requires CAPTCHA for tourist attraction bookings', async () => {
     'booking-captcha': {},
     'booking-error': { hidden: true },
     'booking-success': { hidden: true },
-    'guide': { appendChild() {} },
-    'user-booking-export': { hidden: false }
+    'guide': { appendChild() {} }
   };
   const window = {
     grecaptcha: {

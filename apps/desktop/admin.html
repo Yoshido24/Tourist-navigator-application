@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -77,8 +77,8 @@
           <div class="summary-panel">
             <h3>Operations overview</h3>
             <div class="summary-list">
-              <div class="summary-pill">📍 Local attraction reviews</div>
-              <div class="summary-pill">🧑‍🏫 Guide registration and assignment</div>
+              <div class="summary-pill">📋 Local attraction reviews</div>
+              <div class="summary-pill">👨‍🫓 Guide registration and assignment</div>
               <div class="summary-pill">✅ Booking approval workflow</div>
             </div>
           </div>
@@ -474,13 +474,14 @@
     </main>
 
     <footer class="footer">
-      <p>© <span id="year"></span> Montalban Navigator. Managed by admins.</p>
+      <p>Â© <span id="year"></span> Montalban Navigator. Managed by admins.</p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../frontend/shared/config/supabase.public.js"></script>
     <script src="../../frontend/shared/js/state.js"></script>
     <script src="../../frontend/shared/js/booking-export.js"></script>
+    <script>window.ATTRACTION_CATEGORIES = ['Adventure', 'Hiking', 'Camping', 'Historical', 'Falls'];</script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="../../frontend/desktop/features/attractions/attractions.js"></script>
     <script src="../../frontend/desktop/features/bookings/bookings.js"></script>
@@ -494,3 +495,4 @@
 
   </body>
 </html>
+

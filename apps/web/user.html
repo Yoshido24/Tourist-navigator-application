@@ -75,6 +75,7 @@
           <button class="btn btn-secondary" type="button" data-attraction-category="hiking" aria-pressed="false">Hiking</button>
           <button class="btn btn-secondary" type="button" data-attraction-category="camping" aria-pressed="false">Camping</button>
           <button class="btn btn-secondary" type="button" data-attraction-category="historical" aria-pressed="false">Historical</button>
+          <button class="btn btn-secondary" type="button" data-attraction-category="falls" aria-pressed="false">Falls/Lakes BA</button>
           <button class="btn btn-secondary" type="button" data-attraction-category="resorts" aria-pressed="false">Resorts</button>
         </div>
         <div class="attraction-shell">
@@ -251,18 +252,6 @@
           </div>
         </div>
 
-        <div id="user-booking-export" class="booking-export-controls" aria-label="Export your booking history" hidden>
-          <details>
-            <summary>Export booking history (for documentation)</summary>
-            <div class="export-controls">
-              <label for="user-booking-export-month">Select month</label>
-              <input id="user-booking-export-month" type="month" data-export-month />
-              <button class="btn btn-primary" type="button" data-export-csv>Download as CSV</button>
-              <button class="btn btn-secondary" type="button" data-export-print>Print as PDF</button>
-              <p class="success-message" data-export-message role="status" hidden></p>
-            </div>
-          </details>
-        </div>
       </section>
 
       <section id="user-directions" class="section section-alt user-tab-panel" role="tabpanel" hidden>
@@ -312,7 +301,6 @@
     ></script>
     <script src="../../frontend/shared/config/supabase.public.js"></script>
     <script src="../../frontend/shared/js/state.js"></script>
-    <script src="../../frontend/shared/js/booking-export.js"></script>
     <script src="../../frontend/web/features/attractions/attractions.js"></script>
     <script src="../../frontend/web/features/booking/booking.js"></script>
     <script src="../../frontend/web/features/resorts/resorts.js"></script>

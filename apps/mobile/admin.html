@@ -1,0 +1,448 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="true" />
+    <meta name="theme-color" content="#0f766e" />
+    <title>Admin Portal | Montalban Navigator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="../../frontend/desktop/css/portal.css" />
+    <link rel="stylesheet" href="../../frontend/shared/css/app-activity.css" />
+  </head>
+  <body class="admin-mobile" data-auth-portal="admin">
+    <script src="../../frontend/shared/js/app-activity.js"></script>
+    
+    <header class="topbar">
+      <a class="brand" href="admin-access.html">
+        <img class="brand-logo" src="../../assets/logos/tourism-logo.png" alt="Montalban Tourism logo" />
+        <img class="brand-logo" src="../../assets/logos/montalban-logo.png" alt="Montalban logo" />
+        <span>Montalban Navigator</span>
+      </a>
+      <nav class="nav-links admin-tabs mobile-nav" aria-label="Admin sections" role="tablist">
+        <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="overview" data-admin-tab="overview">Overview</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="attractions" data-admin-tab="attractions">Attractions</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="shop" data-admin-tab="shop">Shop</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="guides" data-admin-tab="guides">Guides</button>
+        <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="management" data-admin-tab="management">Tours</button>
+        <details class="local-admin-menu">
+          <summary class="admin-tab">More</summary>
+          <button class="admin-tab" type="button" data-admin-tab="showcase" data-admin-subview="showcase">Showcase</button>
+          <button class="admin-tab" type="button" data-admin-tab="announcements" data-admin-subview="announcements">Announcements</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-areas">Barangays</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-owners">Resort owners</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-attraction-reviews">Attraction approvals</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-product-reviews">Product approvals</button>
+          <button class="admin-tab" type="button" data-admin-tab="local-admin" data-local-admin-view="local-guide-assignments">Guide assignments</button>
+        </details>
+      </nav>
+    </header>
+
+    <main class="page-shell">
+      <a class="btn btn-secondary admin-portal-return" href="admin-access.html">Back to admin portal</a>
+      
+      <section id="overview" class="admin-tab-panel is-active" role="tabpanel">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Admin portal</p>
+            <h1>Manage attractions, guides, and bookings.</h1>
+            <p class="hero-text">Review destinations and booking activity from one place.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" type="button" data-admin-tab="attractions">View attractions</button>
+              <button class="btn btn-secondary" type="button" data-admin-tab="management">Review tours</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="stats-row stats-row-primary">
+            <div class="stat-card">
+              <strong id="stat-bookings">0</strong>
+              <span>Total bookings</span>
+            </div>
+            <div class="stat-card">
+              <strong id="stat-new-bookings">0</strong>
+              <span>New bookings</span>
+            </div>
+          </div>
+          <div class="stats-row">
+            <div class="stat-card">
+              <strong id="stat-attractions">0</strong>
+              <span>Attractions</span>
+            </div>
+            <div class="stat-card">
+              <strong id="stat-guides">0</strong>
+              <span>Guides</span>
+            </div>
+            <div class="stat-card">
+              <strong id="stat-shop-products">0</strong>
+              <span>Shop products</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="attractions" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Attractions</h2>
+          <p>Manage attractions and local submissions.</p>
+        </div>
+        <div class="subtabs" role="tablist" aria-label="Attraction management">
+          <button id="attraction-list-tab" class="subtab is-active" type="button" role="tab" aria-selected="true" aria-controls="attraction-list-panel" data-attraction-view="attraction-list-panel">List</button>
+          <button id="attraction-add-tab" class="subtab" type="button" role="tab" aria-selected="false" aria-controls="attraction-add-panel" data-attraction-view="attraction-add-panel">Add / Edit</button>
+        </div>
+        <div id="attraction-list-panel" class="attraction-view-panel" role="tabpanel" aria-labelledby="attraction-list-tab">
+          <div id="admin-attractions-list" class="dashboard-grid attraction-grid"></div>
+        </div>
+        <div id="attraction-add-panel" class="attraction-view-panel" role="tabpanel" aria-labelledby="attraction-add-tab" hidden>
+          <article class="dashboard-card">
+            <div class="section-heading compact-heading">
+              <p class="eyebrow">Attraction details</p>
+              <h3>Add a destination</h3>
+            </div>
+            <form id="add-attraction-form" class="booking-form">
+              <div class="filter-row">
+                <button class="btn btn-secondary" id="new-attraction-btn" type="button">Choose attraction pin</button>
+              </div>
+              <div class="filter-row">
+                <p id="attraction-position" class="pin-confirmed-message">Choose a pin location first.</p>
+              </div>
+              <label for="attraction-name">Name</label>
+              <input id="attraction-name" name="name" required />
+              <label for="attraction-category">Category</label>
+              <select id="attraction-category" name="category" required></select>
+              <label for="attraction-fee">Fee</label>
+              <input id="attraction-fee" name="fee" placeholder="â‚±50" required />
+              <label for="attraction-duration">Duration</label>
+              <input id="attraction-duration" name="duration" placeholder="2-3 hours" required />
+              <label for="attraction-description">Description</label>
+              <textarea id="attraction-description" name="description" rows="3" required></textarea>
+              <label for="attraction-trail">Trail details</label>
+              <textarea id="attraction-trail" name="trail" rows="2"></textarea>
+              <label for="attraction-expectations">What to expect</label>
+              <textarea id="attraction-expectations" name="expectations" rows="2"></textarea>
+              <label for="attraction-terrain">Terrain & accessibility</label>
+              <input id="attraction-terrain" name="terrain" placeholder="Paved path with steps" />
+              <label for="attraction-start-point">Meeting location</label>
+              <input id="attraction-start-point" name="startPoint" placeholder="Main entrance gate" />
+              <fieldset class="transport-editor">
+                <legend>Public transport & fare</legend>
+                <div id="transport-option-list"></div>
+                <button class="btn btn-secondary" id="add-transport-option" type="button">Add transport</button>
+              </fieldset>
+              <label for="attraction-image">Photos (optional)</label>
+              <div id="attraction-existing-photos"></div>
+              <input id="attraction-image" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              <input id="attraction-position-x" name="positionX" type="hidden" />
+              <input id="attraction-position-y" name="positionY" type="hidden" />
+              <button class="btn btn-primary" type="submit">Save attraction</button>
+            </form>
+          </article>
+        </div>
+        <div id="pin-picker-modal" class="modal-backdrop" hidden>
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pin-picker-title">
+            <div class="modal-heading">
+              <div>
+                <p class="eyebrow">Step 1 of 2</p>
+                <h3 id="pin-picker-title">Choose location</h3>
+              </div>
+              <button class="btn btn-secondary" type="button" data-close-pin-picker>Cancel</button>
+            </div>
+            <p class="map-caption">Click on the map to place the pin.</p>
+            <div class="map-view map-view-editor" id="admin-map-view"></div>
+            <p id="pin-picker-status" class="pin-picker-status">No location selected yet.</p>
+            <button class="btn btn-primary" id="confirm-pin-location" type="button" disabled>Confirm location</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="shop" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Mini shop</h2>
+          <p>Manage shop products and approvals.</p>
+        </div>
+        <div class="dashboard-grid" id="shop-products-list"></div>
+      </section>
+
+      <section id="guides" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Guides</h2>
+          <p>Manage registered guides and applications.</p>
+        </div>
+        <div id="admin-guides-list" class="dashboard-grid"></div>
+      </section>
+
+      <section id="management" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Bookings</h2>
+          <p>Review and manage tour bookings.</p>
+        </div>
+        <div class="subtabs" role="tablist" aria-label="Booking status">
+          <button class="subtab is-active" type="button" role="tab" aria-selected="true" data-management-view="management-new-panel">New</button>
+          <button class="subtab" type="button" role="tab" aria-selected="false" data-management-view="management-approved-panel">Approved</button>
+          <button class="subtab" type="button" role="tab" aria-selected="false" data-management-view="management-pending-panel">Pending</button>
+          <button class="subtab" type="button" role="tab" aria-selected="false" data-management-view="management-completed-panel">History</button>
+        </div>
+        <div id="management-new-panel" class="management-view-panel">
+          <div id="management-new-list" class="dashboard-grid"></div>
+        </div>
+        <div id="management-approved-panel" class="management-view-panel" hidden>
+          <div id="management-approved-list" class="dashboard-grid"></div>
+        </div>
+        <div id="management-pending-panel" class="management-view-panel" hidden>
+          <div id="management-pending-list" class="dashboard-grid"></div>
+        </div>
+        <div id="management-completed-panel" class="management-view-panel" hidden>
+          <div id="management-completed-list" class="dashboard-grid"></div>
+        </div>
+      </section>
+
+      <section id="showcase" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Showcase</h2>
+          <p>Feature attractions and highlights.</p>
+        </div>
+        <div id="showcase-panel" class="dashboard-grid"></div>
+      </section>
+
+      <section id="announcements" class="admin-tab-panel" role="tabpanel" hidden>
+        <div class="section-heading">
+          <h2>Announcements</h2>
+          <p>Publish updates and notices.</p>
+        </div>
+        <div id="announcements-panel" class="dashboard-grid"></div>
+      </section>
+
+      <section id="local-admin" class="admin-tab-panel" role="tabpanel" hidden>
+        <div id="local-areas" data-local-admin-panel="local-areas" class="local-admin-panel">
+          <div class="section-heading">
+            <h2>Barangays and admins</h2>
+          </div>
+          <div id="local-areas-list" class="dashboard-grid"></div>
+        </div>
+        <div id="local-owners" data-local-admin-panel="local-owners" class="local-admin-panel" hidden>
+          <div class="section-heading">
+            <h2>Resort owners</h2>
+          </div>
+          <div id="local-owners-list" class="dashboard-grid"></div>
+        </div>
+        <div id="local-attraction-reviews" data-local-admin-panel="local-attraction-reviews" class="local-admin-panel" hidden>
+          <div class="section-heading">
+            <h2>Attraction approvals</h2>
+          </div>
+          <div id="local-attraction-reviews-list" class="dashboard-grid"></div>
+        </div>
+        <div id="local-product-reviews" data-local-admin-panel="local-product-reviews" class="local-admin-panel" hidden>
+          <div class="section-heading">
+            <h2>Product approvals</h2>
+          </div>
+          <div id="local-product-reviews-list" class="dashboard-grid"></div>
+        </div>
+        <div id="local-guide-assignments" data-local-admin-panel="local-guide-assignments" class="local-admin-panel" hidden>
+          <div class="section-heading">
+            <h2>Guide assignments</h2>
+          </div>
+          <div id="local-guide-assignments-list" class="dashboard-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <style>
+      /* Mobile optimizations for admin portal */
+      body.admin-mobile .topbar {
+        flex-wrap: wrap;
+      }
+
+      body.admin-mobile .nav-links.mobile-nav {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        order: 3;
+        width: 100%;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid var(--border-color, #e5e7eb);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      body.admin-mobile .admin-tab {
+        white-space: nowrap;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+      }
+
+      body.admin-mobile .local-admin-menu {
+        margin: 0;
+      }
+
+      body.admin-mobile .local-admin-menu summary {
+        padding: 0.5rem 1rem;
+      }
+
+      body.admin-mobile .local-admin-menu[open] {
+        position: absolute;
+        background: white;
+        border: 1px solid var(--border-color, #e5e7eb);
+        border-radius: 0.375rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        z-index: 10;
+        min-width: 12rem;
+      }
+
+      body.admin-mobile .local-admin-menu button {
+        display: flex;
+        width: 100%;
+        text-align: left;
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+      }
+
+      body.admin-mobile .admin-tab-panel {
+        padding: 1.5rem 1rem;
+      }
+
+      body.admin-mobile .hero {
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      body.admin-mobile .hero-copy h1 {
+        font-size: 1.5rem;
+      }
+
+      body.admin-mobile .stats-row {
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      }
+
+      body.admin-mobile .admin-portal-return {
+        margin: 1rem;
+      }
+
+      body.admin-mobile .subtabs {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      body.admin-mobile .subtab {
+        white-space: nowrap;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+      }
+
+      @media (max-width: 768px) {
+        body.admin-mobile .hero-card {
+          display: none;
+        }
+
+        body.admin-mobile .page-shell {
+          padding: 0;
+        }
+
+        body.admin-mobile .topbar .brand span {
+          display: none;
+        }
+
+        body.admin-mobile .admin-tab-panel {
+          padding: 1rem;
+        }
+
+        /* Attractions form improvements */
+        body.admin-mobile #add-attraction-form {
+          display: grid;
+          gap: 0.75rem;
+        }
+
+        body.admin-mobile #add-attraction-form label {
+          margin-top: 0.75rem;
+          font-weight: 600;
+          font-size: 0.95rem;
+        }
+
+        body.admin-mobile #add-attraction-form input,
+        body.admin-mobile #add-attraction-form select,
+        body.admin-mobile #add-attraction-form textarea {
+          padding: 0.75rem;
+          border: 1px solid #ccc;
+          border-radius: 0.375rem;
+          font-size: 1rem;
+          width: 100%;
+        }
+
+        body.admin-mobile #add-attraction-form fieldset {
+          border: 1px solid #ccc;
+          border-radius: 0.375rem;
+          padding: 1rem;
+          margin-top: 0.75rem;
+        }
+
+        /* Modal improvements for mobile */
+        body.admin-mobile .modal-backdrop {
+          padding: 1rem;
+        }
+
+        body.admin-mobile .modal-card {
+          border-radius: 1rem;
+          padding: 1rem;
+          max-height: 95vh;
+        }
+
+        body.admin-mobile .map-view {
+          min-height: 250px;
+          height: 250px;
+          border-radius: 0.75rem;
+        }
+
+        body.admin-mobile .map-view-editor {
+          min-height: 300px;
+          height: 300px;
+        }
+
+        body.admin-mobile .attraction-view-panel {
+          margin: 0;
+          padding: 0;
+        }
+
+        body.admin-mobile .dashboard-card {
+          border-radius: 0.75rem;
+          padding: 1rem;
+        }
+
+        body.admin-mobile .filter-row {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          margin-bottom: 1rem;
+        }
+
+        body.admin-mobile .filter-row button {
+          width: 100%;
+        }
+      }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../frontend/shared/config/supabase.public.js"></script>
+    <script src="../../frontend/shared/js/state.js"></script>
+    <script src="../../frontend/shared/js/email-otp-login.js"></script>
+    <script>window.ATTRACTION_CATEGORIES = ['Adventure', 'Hiking', 'Camping', 'Historical', 'Falls'];</script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="../../frontend/desktop/js/portal.js"></script>
+    <script src="../../frontend/desktop/features/attractions/attractions.js"></script>
+    <script src="../../frontend/desktop/features/shop/shop.js"></script>
+    <script src="../../frontend/desktop/features/bookings/bookings.js"></script>
+    <script src="../../frontend/desktop/features/local-admin/local-admin.js"></script>
+    <script src="../../frontend/shared/js/navigation.js"></script>
+  </body>
+</html>
+

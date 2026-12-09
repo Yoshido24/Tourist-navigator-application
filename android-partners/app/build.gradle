@@ -22,6 +22,30 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+    flavorDimensions = ["role"]
+    sourceSets {
+        main {
+            assets.srcDirs = []
+        }
+        partners {
+            assets.srcDirs = ['src/partners/assets']
+        }
+        admin {
+            assets.srcDirs = ['src/admin/assets']
+        }
+    }
+    productFlavors {
+        partners {
+            dimension "role"
+            applicationId = "com.montalban.navigator.partners"
+            applicationIdSuffix = ".partners"
+        }
+        admin {
+            dimension "role"
+            applicationId = "com.montalban.navigator.admin"
+            applicationIdSuffix = ".admin"
+        }
+    }
 }
 
 repositories {

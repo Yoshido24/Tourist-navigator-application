@@ -74,6 +74,7 @@ test('admin attraction form offers the categories used by tourists', () => {
   const map = { setView() { return this; }, on() {}, removeLayer() {} };
   const context = vm.createContext({
     window: {
+      ATTRACTION_CATEGORIES: ['Adventure', 'Hiking', 'Camping', 'Historical', 'Falls'],
       L: {
         map: () => map,
         tileLayer: () => ({ addTo() {} })
@@ -96,4 +97,5 @@ test('admin attraction form offers the categories used by tourists', () => {
   assert.match(element('attraction-category').innerHTML, /Hiking/);
   assert.match(element('attraction-category').innerHTML, /Camping/);
   assert.match(element('attraction-category').innerHTML, /Historical/);
+  assert.match(element('attraction-category').innerHTML, /Falls/);
 });

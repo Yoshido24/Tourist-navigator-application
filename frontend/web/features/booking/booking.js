@@ -76,17 +76,6 @@
       });
     }
     
-    // Setup booking export
-    const exportContainer = document.getElementById('user-booking-export');
-    if (exportContainer) {
-      try {
-        window.BookingHistoryExport?.setup?.({ containerId: 'user-booking-export', isTourist: true });
-        exportContainer.hidden = false;
-      } catch (error) {
-        console.warn('Booking export not available:', error);
-      }
-    }
-    
     const resetCode = () => {
       challengedEmail = '';
       codeField.value = '';

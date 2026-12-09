@@ -72,7 +72,7 @@
     document.getElementById('barangay-stat-pending').textContent = String(localBookings.filter((booking) => booking.status === 'Pending').length);
     document.getElementById('barangay-stat-attractions').textContent = String(attractionsResult.data.length);
     document.getElementById('barangay-title').textContent = barangaysResult.data.map((item) => item.name).join(', ');
-    renderBookings(bookingsResult.data, attractions, guidesResult.data);
+    renderBookings(localBookings, attractions, guidesResult.data);
     renderSubmissions(submissionsResult.data, barangays);
     renderLocalContent(barangaysResult.data, attractionsResult.data, attractionProposals.data, shopProposals.data);
   }
@@ -274,7 +274,6 @@
         <p><strong>Contact:</strong> ${escapeHtml(booking.contact || 'Not provided')}</p>
         <p><strong>Status:</strong> ${escapeHtml(booking.status || 'Pending')}</p>
         <p><strong>Guide:</strong> ${escapeHtml(booking.assignedGuide || 'Not assigned')}</p>
-        <p><strong>Location:</strong> ${BookingLocationPinner.getLocationDisplay(booking)}</p>
         ${booking.status === 'Pending' ? `
           <div class="attraction-management-actions">
             <button class="btn btn-primary" type="button" data-booking-decision="Approved" data-booking-id="${escapeHtml(booking.id)}">Approve</button>
@@ -287,7 +286,6 @@
             ${guides.filter((guide) => guide.barangay_id === booking.barangay_id).map((guide) => `<option value="${escapeHtml(guide.id)}" ${booking.guide_id === guide.id ? 'selected' : ''}>${escapeHtml(guide.name)} — ${escapeHtml(guide.specialty || 'Guide')}</option>`).join('')}
           </select>
           <button class="btn btn-secondary" type="button" data-save-guide="${escapeHtml(booking.id)}">Save guide assignment</button>` : ''}
-        <button class="btn btn-info" type="button" data-pin-location="${escapeHtml(booking.id)}" style="margin-top: 0.5rem;">📍 Pin Location on Map</button>
         <p data-booking-error="${escapeHtml(booking.id)}" class="success-message error-message" role="alert" hidden></p>
       </article>
     `).join('');
@@ -300,16 +298,7 @@
           .update({ status: button.dataset.bookingDecision })
           .eq('id', bookingId);
         if (updateError) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), updateError);
-        
-        // Create notification for tourist
-        const { error: notifError } = await supabaseClient.from('booking_notifications')
-          .insert({
-            booking_id: bookingId,
-            tourist_email: booking.email || booking.tourist_email || booking.contact,
-            notification_type: 'approved'
-          });
-        if (notifError) console.error('Failed to create notification:', notifError);
-        
+
         await loadDashboard();
       });
     });
@@ -352,34 +341,11 @@
           .eq('id', bookingId).eq('status', booking.status).select('id').maybeSingle();
         if (error) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), error);
         if (!data) return showError(list.querySelector(`[data-booking-error="${CSS.escape(bookingId)}"]`), new Error('This booking changed. Refresh and try again.'));
-        
-        // Create notification for tourist when guide is assigned
-        if (guide) {
-          const { error: notifError } = await supabaseClient.from('booking_notifications')
-            .insert({
-              booking_id: bookingId,
-              tourist_email: booking.email || booking.tourist_email || booking.contact,
-              notification_type: 'assigned',
-              guide_name: guide.name,
-              guide_contact: guide.contact
-            });
-          if (notifError) console.error('Failed to create notification:', notifError);
-        }
-        
+
         await loadDashboard();
       });
     });
 
-    // Location pinning event listeners
-    list.querySelectorAll('[data-pin-location]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const bookingId = button.dataset.pinLocation;
-        const booking = bookings.find((item) => item.id === bookingId);
-        if (booking && bookingLocationPinner) {
-          await bookingLocationPinner.open(booking);
-        }
-      });
-    });
   }
 
   function renderSubmissions(submissions, barangays) {

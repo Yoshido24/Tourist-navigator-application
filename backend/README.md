@@ -41,6 +41,11 @@ Run these scripts in the Supabase SQL Editor in order:
 15. `database/booking-exports.sql`
 16. `database/guide-notifications.sql`
 
+After these scripts, run `supabase db push` to apply the booking notification
+queue migrations, including the trigger that queues approval emails. The
+barangay admin browser must not write directly to the private notification
+queue.
+
 `resort-profile.sql` adds resort facilities, hours, Facebook link, house rules,
 map pin and owner-managed closed dates. Closed dates take effect immediately
 (no review) and the `secure-api` function rejects bookings on them, so deploy
@@ -238,5 +243,38 @@ message. An expired worker lease cannot prevent a stalled worker from sending
 an older message. Test the complete flow with a real email before release.
 `database/guide-notifications.test.sql` exercises the queue in a disposable
 database after all migrations.
+
+Booking approval emails use the separate `booking-notifications` Edge Function.
+Set `BOOKING_NOTIFICATION_SECRET` (at least 32 characters), `BREVO_API_KEY`,
+and `BREVO_SENDER_EMAIL` in Supabase Function secrets, then deploy it:
+
+```powershell
+supabase functions deploy booking-notifications
+```
+
+Enable `pg_cron`, `pg_net`, and Vault if they are not already enabled. Store the
+project URL and the same dedicated worker secret in Vault, then schedule the
+worker every minute in the SQL Editor:
+
+```sql
+select vault.create_secret('<PROJECT_URL>', 'booking_notifications_url');
+select vault.create_secret('<BOOKING_NOTIFICATION_SECRET>', 'booking_notifications_secret');
+select cron.schedule('booking-notifications', '* * * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'booking_notifications_url')
+      || '/functions/v1/booking-notifications',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-notification-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'booking_notifications_secret')
+    ),
+    body := '{}'::jsonb
+  );
+$$);
+```
+
+The existing `guide-notifications` queue and worker deliver guide name and
+phone after assignment; do not also enqueue guide-assignment emails in
+`booking_notifications`. Check both Edge Function logs, queue delivery status,
+and Brevo delivery logs after a test booking.
 
 For the full Netlify and Supabase launch checklist, see the root `README.md`.

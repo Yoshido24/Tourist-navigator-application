@@ -144,4 +144,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   window.setDashboardNavigation?.(true);
   await renderApp(appState);
+  
+  // Subscribe to real-time updates for bookings and guide status changes
+  subscribeToRealtimeUpdates((table, payload) => {
+    if (['bookings', 'guides'].includes(table)) {
+      loadState().then(async (state) => {
+        appState = state;
+        await renderApp(state);
+      }).catch((error) => console.error('Failed to refresh on real-time update:', error));
+    }
+  });
 });

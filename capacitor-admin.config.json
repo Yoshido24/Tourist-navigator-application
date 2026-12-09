@@ -1,0 +1,9 @@
+{
+  "appId": "com.montalban.navigator.admin",
+  "appName": "Montalban Admin",
+  "webDir": "dist/android-admin",
+  "android": {
+    "path": "android-partners"
+  },
+  "bundledWebRuntime": false
+}

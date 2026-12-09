@@ -622,41 +622,47 @@ function subscribeToRealtimeUpdates(onUpdate) {
   if (!USE_SUPABASE || !supabaseClient) return null;
   
   const subscriptions = [];
-  const role = getSessionRole(undefined);
   
-  // Only authenticated users (admin/guides) should subscribe to changes
-  if (role === 'anon') return null;
+  // Fetch the session asynchronously to get the correct role
+  getAuthSession().then((session) => {
+    const role = getSessionRole(session);
+    
+    // Only authenticated users (admin/guides) should subscribe to changes
+    if (role === 'anon') return;
+    
+    // Subscribe to bookings table changes
+    const bookingsChannel = supabaseClient
+      .channel('bookings-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async (payload) => {
+        if (typeof onUpdate === 'function') {
+          onUpdate('bookings', payload);
+        }
+      })
+      .subscribe();
+    
+    subscriptions.push(bookingsChannel);
+    
+    // Subscribe to guides table changes
+    const guidesChannel = supabaseClient
+      .channel('guides-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'guides' }, async (payload) => {
+        if (typeof onUpdate === 'function') {
+          onUpdate('guides', payload);
+        }
+      })
+      .subscribe();
+    
+    subscriptions.push(guidesChannel);
+    
+    realtimeSubscriptions = subscriptions;
+  }).catch((error) => console.error('Failed to get session for real-time subscriptions:', error));
   
-  // Subscribe to bookings table changes
-  const bookingsChannel = supabaseClient
-    .channel('bookings-changes')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async (payload) => {
-      if (typeof onUpdate === 'function') {
-        onUpdate('bookings', payload);
-      }
-    })
-    .subscribe();
-  
-  subscriptions.push(bookingsChannel);
-  
-  // Subscribe to guides table changes
-  const guidesChannel = supabaseClient
-    .channel('guides-changes')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'guides' }, async (payload) => {
-      if (typeof onUpdate === 'function') {
-        onUpdate('guides', payload);
-      }
-    })
-    .subscribe();
-  
-  subscriptions.push(guidesChannel);
-  
-  realtimeSubscriptions = subscriptions;
   return () => {
     subscriptions.forEach((sub) => supabaseClient.removeChannel(sub));
     realtimeSubscriptions = [];
   };
 }
+
 
 function unsubscribeFromRealtimeUpdates() {
   if (realtimeSubscriptions.length && supabaseClient) {

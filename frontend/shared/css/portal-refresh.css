@@ -212,6 +212,12 @@
   outline-offset: 3px;
 }
 
+@media (max-width: 860px) {
+  .portal-access .access-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .portal-access .access-topbar {
     flex-wrap: wrap;
@@ -220,15 +226,49 @@
 
   .portal-access .access-shell {
     width: calc(100% - 2.5rem);
-    padding: 2.5rem 0;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .portal-access .access-intro {
+    margin-bottom: 1.5rem;
+  }
+
+  .portal-access .access-intro h1 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
   }
 
   .portal-access .access-grid {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .portal-access .access-card {
+    padding: 1rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  .portal-access .access-card h2 {
+    font-size: 1.1rem;
+  }
+
+  .portal-access .access-card p {
+    font-size: 0.9rem;
+    margin: 0.5rem 0 1rem;
   }
 
   .portal-access .access-card .btn {
     width: 100%;
+    font-size: 0.9rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .portal-access .access-footer {
+    margin-top: 1rem;
+  }
+
+  .portal-access .access-footer .btn {
+    width: 100%;
+    font-size: 0.9rem;
   }
 
   :is(.user-responsive-portal, .admin-desktop-only, .guide-mobile-portal, .barangay-admin-portal, .resort-manager-portal) .topbar {

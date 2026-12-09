@@ -28,6 +28,7 @@ test('barangay overview counts only bookings in assigned areas', async () => {
     document: { getElementById, querySelectorAll: () => [], addEventListener: (_, fn) => { start = fn; } },
     window: {}, escapeHtml: String,
     getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient: {
       from(table) {
         return {
@@ -88,6 +89,7 @@ test('editing a barangay attraction opens its populated form', async () => {
     document, window: { AdminTransportFeature: { addRow() {}, loadOptions() {}, readOptions: () => [] } },
     escapeHtml: String, renderAttractionPhotoList() {},
     getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient: {
       from(table) {
         return {
@@ -138,6 +140,7 @@ test('a different signed-in role sees the login screen without sign out or a sid
   const context = vm.createContext({
     document: { getElementById, addEventListener: (_, handler) => { start = handler; } },
     getAuthSession: async () => ({ user: { id: 'other', app_metadata: { role: 'admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient: {},
     window: { setDashboardNavigation: (visible) => sidebar.push(visible) }
   });
@@ -187,6 +190,7 @@ test('a failed Barangay product submission cleans up its uploaded picture', asyn
   const context = vm.createContext({
     document: { getElementById, addEventListener: (_, handler) => { start = handler; } },
     getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient,
     uploadShopProductPhoto: async (file) => {
       uploadedFile = file;
@@ -210,6 +214,7 @@ test('assigns an approved guide and changes the booking to Assigned', async () =
   let start;
   let saveGuide;
   let update;
+  const notificationWrites = [];
   const button = {
     dataset: { saveGuide: 'booking-1' },
     addEventListener: (_, listener) => { saveGuide = listener; }
@@ -242,6 +247,7 @@ test('assigns an approved guide and changes the booking to Assigned', async () =
         in() { return this; },
         order() { return this; },
         update(value) { update = value; return this; },
+        insert(value) { notificationWrites.push({ table, value }); return Promise.resolve({ error: null }); },
         async maybeSingle() { return { data: { id: 'booking-1' }, error: null }; },
         then(resolve) { resolve({ data: data[table], error: null }); }
       };
@@ -251,6 +257,7 @@ test('assigns an approved guide and changes the booking to Assigned', async () =
   const context = vm.createContext({
     document: { getElementById, addEventListener: (_, handler) => { start = handler; } },
     getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient,
     escapeHtml: (value) => String(value),
     CSS: { escape: (value) => value },
@@ -262,6 +269,64 @@ test('assigns an approved guide and changes the booking to Assigned', async () =
   assert.equal(update.guide_id, 'guide-1');
   assert.equal(update.assignedGuide, 'Guide');
   assert.equal(update.status, 'Assigned');
+  assert.deepEqual(notificationWrites, []);
+});
+
+test('approval relies on the database notification queue instead of a browser insert', async () => {
+  let start;
+  let approve;
+  let update;
+  const notificationWrites = [];
+  const button = {
+    dataset: { bookingDecision: 'Approved', bookingId: 'booking-1' },
+    addEventListener: (_, listener) => { approve = listener; }
+  };
+  const list = {
+    innerHTML: '',
+    querySelectorAll: (selector) => selector === '[data-booking-decision]' ? [button] : [],
+    querySelector: () => ({ hidden: true, textContent: '' })
+  };
+  const elements = new Map();
+  const getElementById = (id) => {
+    if (id === 'barangay-bookings') return list;
+    if (!elements.has(id)) elements.set(id, { hidden: true, textContent: '', innerHTML: '', value: '', dataset: {}, addEventListener() {}, querySelectorAll: () => [] });
+    return elements.get(id);
+  };
+  const data = {
+    barangay_admin_assignments: [{ barangay_id: 'area' }],
+    barangays: [{ id: 'area', name: 'Area' }],
+    bookings: [{ id: 'booking-1', status: 'Pending', barangay_id: 'area', tourist_email: 'tourist@example.com' }],
+    attractions: [], guides: [],
+    resort_submissions: [], attraction_submissions: [], shop_submissions: []
+  };
+  const supabaseClient = {
+    rpc: async () => ({ data: [], error: null }),
+    from(table) {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        order() { return this; },
+        update(value) { update = value; return this; },
+        insert(value) { notificationWrites.push({ table, value }); return Promise.resolve({ error: null }); },
+        then(resolve) { resolve({ data: data[table], error: null }); }
+      };
+    }
+  };
+  const context = vm.createContext({
+    document: { getElementById, addEventListener: (_, handler) => { start = handler; } },
+    getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
+    supabaseClient,
+    escapeHtml: String,
+    CSS: { escape: String },
+    window: { AdminTransportFeature: { addRow() {}, loadOptions() {}, readOptions: () => [] } }
+  });
+  vm.runInContext(readFileSync(new URL('./barangay-admin.js', import.meta.url), 'utf8'), context);
+  await start();
+  await approve();
+  assert.equal(update.status, 'Approved');
+  assert.deepEqual(notificationWrites, []);
 });
 
 test('guide choices exclude other barangays even when the admin covers both', async () => {
@@ -292,6 +357,7 @@ test('guide choices exclude other barangays even when the admin covers both', as
   const context = vm.createContext({
     document: { getElementById, addEventListener: (_, handler) => { start = handler; } },
     getAuthSession: async () => ({ user: { id: 'admin', app_metadata: { role: 'barangay_admin' } } }),
+    subscribeToRealtimeUpdates() {},
     supabaseClient, escapeHtml: String,
     window: { AdminTransportFeature: { addRow() {}, loadOptions() {}, readOptions: () => [] } }
   });

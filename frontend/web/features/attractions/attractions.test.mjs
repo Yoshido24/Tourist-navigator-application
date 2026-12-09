@@ -81,7 +81,7 @@ test('category results include resorts and update from the latest data', () => {
 });
 
 test('categories appear under Attractions, not on the maps', () => {
-  const expected = ['All', 'Adventure', 'Hiking', 'Camping', 'Historical', 'Resorts'];
+  const expected = ['All', 'Adventure', 'Hiking', 'Camping', 'Historical', 'Falls/Lakes BA', 'Resorts'];
   for (const file of ['../../../../apps/web/index.html', '../../../../apps/web/user.html']) {
     const html = readFileSync(new URL(file, import.meta.url), 'utf8');
     assert.doesNotMatch(html, /id="tourist-map-category"/);

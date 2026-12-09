@@ -31,10 +31,18 @@ test('builds an Android site that opens the guide and resort partner portal', ()
       'apps/web/user.html',
       'apps/desktop/admin-access.html',
       'apps/desktop/admin.html',
-      'apps/desktop/barangay-admin.html'
+      'apps/desktop/barangay-admin.html',
+      'apps/mobile/admin-access.html',
+      'apps/mobile/admin-index.html',
+      'apps/mobile/admin.html',
+      'apps/mobile/barangay-admin.html'
     ]) {
       assert.equal(existsSync(path.join(output, file)), false, `${file} should not be bundled`);
     }
+    const partnerAccess = readFileSync(path.join(output, 'apps', 'mobile', 'partner-access.html'), 'utf8');
+    assert.match(partnerAccess, /Tour guide/);
+    assert.match(partnerAccess, /Resort owner/);
+    assert.doesNotMatch(partnerAccess, /Admin portal|admin-access\.html/);
     assert.equal(existsSync(path.join(output, 'apps', 'web', 'legal.html')), true);
     const legal = readFileSync(path.join(output, 'apps', 'web', 'legal.html'), 'utf8');
     assert.doesNotMatch(legal, /href="index\.html"/);
