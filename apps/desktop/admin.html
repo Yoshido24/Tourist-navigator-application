@@ -222,7 +222,7 @@
             <div class="section-heading compact-heading">
               <p class="eyebrow">Attraction details</p>
               <h3>Complete the destination information</h3>
-              <p>Location confirmed. Add the details travelers will see.</p>
+              <p>Choose a location and add the details travelers will see.</p>
             </div>
             <form id="add-attraction-form" class="booking-form">
               <div class="filter-row">
@@ -231,6 +231,13 @@
                 <div class="filter-row">
                   <p id="attraction-position" class="pin-confirmed-message">Choose a pin location first.</p>
                 </div>
+                <details>
+                  <summary>Enter coordinates manually</summary>
+                  <label for="attraction-position-x">Latitude</label>
+                  <input id="attraction-position-x" name="positionX" type="number" step="any" min="-90" max="90" />
+                  <label for="attraction-position-y">Longitude</label>
+                  <input id="attraction-position-y" name="positionY" type="number" step="any" min="-180" max="180" />
+                </details>
                 <label for="attraction-name">Name</label>
                 <input id="attraction-name" name="name" required />
                 <label for="attraction-category">Category</label>
@@ -259,8 +266,6 @@
                 <div id="attraction-existing-photos"></div>
                 <input id="attraction-image" type="file" accept="image/jpeg,image/png,image/webp" multiple />
                 <small class="form-help">Upload up to 5 JPEG, PNG or WebP photos (5 MB each). The first photo appears on the map pin.</small>
-                <input id="attraction-position-x" name="positionX" type="hidden" />
-                <input id="attraction-position-y" name="positionY" type="hidden" />
                 <button class="btn btn-primary" type="submit">Save attraction</button>
             </form>
           </article>

@@ -87,7 +87,7 @@
       window.AdminTransportFeature.loadOptions(transportOptionList, savedTransport);
 
       const coords = attraction ? getAttractionCoords(attraction) : [14.73, 121.15];
-      positionInput.value = attraction ? `Lat ${coords[0].toFixed(4)}, Lng ${coords[1].toFixed(4)}` : 'Choose a pin location first.';
+      positionInput.textContent = attraction ? `Lat ${coords[0].toFixed(4)}, Lng ${coords[1].toFixed(4)}` : 'Choose a pin location first.';
       positionXInput.value = attraction ? coords[0].toFixed(6) : '';
       positionYInput.value = attraction ? coords[1].toFixed(6) : '';
     }
@@ -96,7 +96,7 @@
       if (!positionInput || !positionXInput || !positionYInput) {
         return;
       }
-      positionInput.value = `Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`;
+      positionInput.textContent = `Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`;
       positionXInput.value = lat.toFixed(6);
       positionYInput.value = lng.toFixed(6);
     }
@@ -120,6 +120,13 @@
 
     if (!controlsInitialized) {
       controlsInitialized = true;
+      const updateLocationStatus = () => {
+        positionInput.textContent = positionXInput.value && positionYInput.value
+          ? `Lat ${positionXInput.value}, Lng ${positionYInput.value}`
+          : 'Choose a pin location first.';
+      };
+      positionXInput.addEventListener('input', updateLocationStatus);
+      positionYInput.addEventListener('input', updateLocationStatus);
       map.on('click', (event) => {
         if (draftMarker) map.removeLayer(draftMarker);
         draftPosition = [event.latlng.lat, event.latlng.lng];
@@ -137,7 +144,8 @@
         draftMarker = null;
         const latitude = Number(positionXInput.value);
         const longitude = Number(positionYInput.value);
-        if (Number.isFinite(latitude) && Number.isFinite(longitude) && positionXInput.value && positionYInput.value) {
+        if (Number.isFinite(latitude) && Number.isFinite(longitude) && positionXInput.value && positionYInput.value
+            && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
           draftPosition = [latitude, longitude];
           draftMarker = window.L.marker(draftPosition).addTo(map);
           draftMarker.bindTooltip('Selected pin location');

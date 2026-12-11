@@ -27,9 +27,14 @@
     if (attractionsList) {
       const renderList = () => {
         attractionsList.innerHTML = '';
-        if (detailCard) detailCard.hidden = activeCategory === 'resorts';
-        const visibleAttractions = activeCategory === 'resorts' ? [] : filterAttractionsByCategory(latestState.attractions, activeCategory);
-        const visibleResorts = ['all', 'resorts'].includes(activeCategory) ? (latestState.resorts || []) : [];
+        const comingSoon = ['camping', 'resorts'].includes(activeCategory);
+        if (detailCard) detailCard.hidden = comingSoon;
+        if (comingSoon) {
+          attractionsList.innerHTML = '<p class="empty-state">Coming soon.</p>';
+          return;
+        }
+        const visibleAttractions = filterAttractionsByCategory(latestState.attractions, activeCategory);
+        const visibleResorts = activeCategory === 'all' ? (latestState.resorts || []) : [];
         visibleAttractions.forEach((attraction) => {
           const button = document.createElement('button');
           button.type = 'button';
@@ -38,7 +43,13 @@
             <span>${escapeHtml(attraction.name)}</span>
             <strong>${escapeHtml(attraction.fee || '')}</strong>
           `;
-          button.addEventListener('click', () => selectAttraction(attraction));
+          button.addEventListener('click', () => {
+            selectAttraction(attraction);
+            if (window.matchMedia?.('(max-width: 640px)').matches) {
+              detailCard?.focus({ preventScroll: true });
+              detailCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
           attractionsList.appendChild(button);
         });
         visibleResorts.forEach((resort) => {

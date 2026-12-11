@@ -58,8 +58,9 @@ function element(tagName = 'div') {
   };
 }
 
-function renderMap(attraction, hasAttractionsPage = false, announcements = [], showcases = []) {
+function renderMap(attraction, hasAttractionsPage = false, announcements = [], showcases = [], mobileTouch = false) {
   const markers = [];
+  let mapOptions;
   const map = { setView() { return this; }, fitBounds() {} };
   const mapElement = element();
   mapElement.querySelectorAll = () => [];
@@ -83,10 +84,11 @@ function renderMap(attraction, hasAttractionsPage = false, announcements = [], s
   let refreshAnnouncements;
   const window = {
     location: {},
+    matchMedia: () => ({ matches: mobileTouch }),
     setTimeout: (callback) => { refreshAnnouncements = callback; return 1; },
     clearTimeout() {},
     L: {
-      map() { return map; },
+      map(_id, options) { mapOptions = options; return map; },
       marker() {
         const marker = {
           addTo() { return this; },
@@ -115,13 +117,25 @@ function renderMap(attraction, hasAttractionsPage = false, announcements = [], s
   window.UserMapFeature.render({ attractions: attraction ? [attraction] : [], showcases, announcements });
   const pinPanel = mapElement.children.find((child) => child.className === 'map-pin-panel');
   return {
-    marker: markers[0], markers, details, pin: pinPanel?.children[0], pinPanel, selected, viewMore, window, tabs, announcementList, announcementEmpty,
+    marker: markers[0], markers, details, pin: pinPanel?.children[0], pinPanel, selected, viewMore, window, tabs, announcementList, announcementEmpty, mapOptions,
     refreshAnnouncementsAt(time) {
       currentTime = Date.parse(time);
       refreshAnnouncements?.();
     }
   };
 }
+
+test('mobile touch maps allow page scrolling while retaining two-finger zoom and pan', () => {
+  const { mapOptions } = renderMap({ id: 'one', name: 'Mountain' }, true, [], [], true);
+  assert.equal(mapOptions.dragging, false);
+  assert.equal(mapOptions.touchZoom, true);
+  assert.equal(mapOptions.zoomControl, true);
+});
+
+test('desktop maps retain dragging', () => {
+  const { mapOptions } = renderMap({ id: 'one', name: 'Mountain' });
+  assert.notEqual(mapOptions.dragging, false);
+});
 
 test('a pin shows one photo at a time and its information below the map', () => {
   const attraction = {

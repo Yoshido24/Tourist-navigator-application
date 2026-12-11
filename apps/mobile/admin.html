@@ -114,6 +114,13 @@
               <div class="filter-row">
                 <p id="attraction-position" class="pin-confirmed-message">Choose a pin location first.</p>
               </div>
+              <details>
+                <summary>Enter coordinates manually</summary>
+                <label for="attraction-position-x">Latitude</label>
+                <input id="attraction-position-x" name="positionX" type="number" step="any" min="-90" max="90" />
+                <label for="attraction-position-y">Longitude</label>
+                <input id="attraction-position-y" name="positionY" type="number" step="any" min="-180" max="180" />
+              </details>
               <label for="attraction-name">Name</label>
               <input id="attraction-name" name="name" required />
               <label for="attraction-category">Category</label>
@@ -140,8 +147,6 @@
               <label for="attraction-image">Photos (optional)</label>
               <div id="attraction-existing-photos"></div>
               <input id="attraction-image" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-              <input id="attraction-position-x" name="positionX" type="hidden" />
-              <input id="attraction-position-y" name="positionY" type="hidden" />
               <button class="btn btn-primary" type="submit">Save attraction</button>
             </form>
           </article>

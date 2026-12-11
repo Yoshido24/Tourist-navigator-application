@@ -41,10 +41,13 @@ function getAttractionCoords(attraction) {
 }
 
 function showUserTab(target) {
-  const tab = document.querySelector(`[data-user-tab="${target}"]`);
+  const tab = document.querySelector(`[data-user-tab="${target === 'user-resorts' ? 'user-attractions' : target}"]`);
   document.querySelectorAll('[data-user-tab]').forEach((item) => {
     item.classList.toggle('is-active', item === tab);
     item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
+    if (item.dataset.userTab === 'user-attractions') {
+      item.setAttribute('aria-controls', target === 'user-resorts' ? 'user-resorts' : 'user-attractions');
+    }
   });
   document.querySelectorAll('.user-tab-panel').forEach((panel) => {
     panel.hidden = panel.id !== target;

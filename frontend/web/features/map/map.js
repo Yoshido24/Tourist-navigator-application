@@ -152,7 +152,13 @@
     mapCanvas.className = 'leaflet-map';
     mapCanvas.id = 'tourist-map-canvas';
     mapElement.appendChild(mapCanvas);
-    const map = window.L.map(mapCanvas.id, { zoomControl: true, scrollWheelZoom: true })
+    const mobileTouch = window.matchMedia?.('(pointer: coarse)').matches;
+    const map = window.L.map(mapCanvas.id, {
+      zoomControl: true,
+      scrollWheelZoom: true,
+      dragging: !mobileTouch,
+      touchZoom: true
+    })
       .setView(firstCoords, 13);
     touristMapInstance = map;
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
